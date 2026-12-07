@@ -47,14 +47,14 @@ h1, h2, h3 {
 
 .hero {
   color: #fff;
-  background: #221c15;
+  background: #14100c;
 }
 
 /* صورة الواجهة: ملف واحد img/hero.jpg بنسبة 3:2، من غير أي قص للافتة */
 .hero-photo {
   max-width: 1040px;
   margin: 0 auto;
-  background: #120d09;
+  background: #14100c;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
