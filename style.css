@@ -491,6 +491,10 @@ h1, h2, h3 {
   color: var(--ink);
 }
 
+.item-price bdi {
+  unicode-bidi: isolate;
+}
+
 .item-price .cur,
 .item-price .unit {
   font-size: 0.85rem;

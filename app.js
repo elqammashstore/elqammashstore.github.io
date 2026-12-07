@@ -27,6 +27,27 @@
     return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
   }
 
+  // سعر واحد كوحدة واحدة معزولة اتجاهياً: كل جزء جوه <bdi> عشان سياق RTL ميعيدش ترتيب الرقم والعملة والوحدة
+  function priceNode(tagName, cls, value, unit) {
+    var el = document.createElement(tagName);
+    if (cls) el.className = cls;
+    var amt = document.createElement('bdi');
+    amt.className = 'amount';
+    amt.textContent = value;
+    var cur = document.createElement('bdi');
+    cur.className = 'cur';
+    cur.textContent = 'ج.م';
+    var unitEl = document.createElement('bdi');
+    unitEl.className = 'unit';
+    unitEl.textContent = '/ ' + unit;
+    el.appendChild(amt);
+    el.appendChild(document.createTextNode(' '));
+    el.appendChild(cur);
+    el.appendChild(document.createTextNode(' '));
+    el.appendChild(unitEl);
+    return el;
+  }
+
   items.forEach(function (it) {
     var unit = it.unit || 'متر';
     var price = money(it.price);
@@ -66,29 +87,11 @@
       body.appendChild(type);
     }
 
-    var priceEl = document.createElement('p');
-    priceEl.className = 'item-price';
-    var amount = document.createElement('span');
-    amount.className = 'amount';
-    amount.textContent = price;
-    var cur = document.createElement('span');
-    cur.className = 'cur';
-    cur.textContent = 'ج.م';
-    var unitEl = document.createElement('span');
-    unitEl.className = 'unit';
-    unitEl.textContent = '/ ' + unit;
-    priceEl.appendChild(amount);
-    priceEl.appendChild(document.createTextNode(' '));
-    priceEl.appendChild(cur);
-    priceEl.appendChild(document.createTextNode(' '));
-    priceEl.appendChild(unitEl);
+    var priceEl = priceNode('p', 'item-price', price, unit);
 
     if (offerActive && Number(it.price) < offerOld) {
       priceEl.appendChild(document.createTextNode(' '));
-      var oldEl = document.createElement('s');
-      oldEl.className = 'item-old';
-      oldEl.textContent = money(offerOld) + ' ج.م';
-      priceEl.appendChild(oldEl);
+      priceEl.appendChild(priceNode('s', 'item-old', money(offerOld), unit));
       var chip = document.createElement('span');
       chip.className = 'offer-chip';
       chip.textContent = 'عرض';
