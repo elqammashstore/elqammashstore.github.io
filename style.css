@@ -341,11 +341,8 @@ h1, h2, h3 {
 }
 
 .footer-logo {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: #fff;
-  padding: 6px;
+  width: 48px;
+  height: 48px;
 }
 
 .footer-name {
