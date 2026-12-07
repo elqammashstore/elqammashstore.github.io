@@ -1,0 +1,94 @@
+(function () {
+  var WA_NUMBER = '201012855615';
+  var grid = document.getElementById('items-grid');
+  var section = document.getElementById('catalogue');
+  if (!grid || !section) return;
+
+  var items = (Array.isArray(window.ITEMS) ? window.ITEMS : []).filter(function (it) {
+    return it && it.name && it.price !== undefined && it.price !== null && it.price !== '';
+  });
+
+  // لا أسعار = مفيش قسم. الصفحة تفضل كاملة من غيره.
+  if (!items.length) return;
+
+  function money(value) {
+    var n = Number(value);
+    if (!isFinite(n)) return String(value);
+    return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+
+  function waLink(name, price, unit) {
+    var text = 'السلام عليكم، عايز أستفسر عن ' + name + ' — السعر ' + price + ' ج.م ' + unit + '. متاح؟';
+    return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
+  }
+
+  items.forEach(function (it) {
+    var unit = it.unit || 'متر';
+    var price = money(it.price);
+
+    var card = document.createElement('article');
+    card.className = 'item';
+
+    var ph = document.createElement('div');
+    ph.className = 'item-ph';
+    var img = document.createElement('img');
+    img.src = it.photo || 'img/f5.jpg';
+    img.alt = it.name + (it.type ? '، ' + it.type : '');
+    img.loading = 'lazy';
+    ph.appendChild(img);
+
+    var body = document.createElement('div');
+    body.className = 'item-body';
+
+    var name = document.createElement('h3');
+    name.className = 'item-name';
+    name.textContent = it.name;
+    body.appendChild(name);
+
+    if (it.type) {
+      var type = document.createElement('p');
+      type.className = 'item-type';
+      type.textContent = it.type;
+      body.appendChild(type);
+    }
+
+    var priceEl = document.createElement('p');
+    priceEl.className = 'item-price';
+    var amount = document.createElement('span');
+    amount.className = 'amount';
+    amount.textContent = price;
+    var cur = document.createElement('span');
+    cur.className = 'cur';
+    cur.textContent = 'ج.م';
+    var unitEl = document.createElement('span');
+    unitEl.className = 'unit';
+    unitEl.textContent = '/ ' + unit;
+    priceEl.appendChild(amount);
+    priceEl.appendChild(document.createTextNode(' '));
+    priceEl.appendChild(cur);
+    priceEl.appendChild(document.createTextNode(' '));
+    priceEl.appendChild(unitEl);
+    body.appendChild(priceEl);
+
+    if (it.note) {
+      var note = document.createElement('p');
+      note.className = 'item-note';
+      note.textContent = it.note;
+      body.appendChild(note);
+    }
+
+    var wa = document.createElement('a');
+    wa.className = 'item-wa';
+    wa.href = waLink(it.name, price, unit);
+    wa.target = '_blank';
+    wa.rel = 'noopener';
+    wa.textContent = 'اسأل عنه على واتساب';
+    body.appendChild(wa);
+
+    card.appendChild(ph);
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+
+  section.hidden = false;
+})();
