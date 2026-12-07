@@ -29,6 +29,9 @@
     var card = document.createElement('article');
     card.className = 'item';
 
+    var soldOut = !!it.soldOut;
+    if (soldOut) card.classList.add('is-sold');
+
     var ph = document.createElement('div');
     ph.className = 'item-ph';
     var img = document.createElement('img');
@@ -36,6 +39,12 @@
     img.alt = it.name + (it.type ? '، ' + it.type : '');
     img.loading = 'lazy';
     ph.appendChild(img);
+    if (soldOut) {
+      var badge = document.createElement('span');
+      badge.className = 'item-badge';
+      badge.textContent = 'خلص';
+      ph.appendChild(badge);
+    }
 
     var body = document.createElement('div');
     body.className = 'item-body';
@@ -77,13 +86,20 @@
       body.appendChild(note);
     }
 
-    var wa = document.createElement('a');
-    wa.className = 'item-wa';
-    wa.href = waLink(it.name, price, unit);
-    wa.target = '_blank';
-    wa.rel = 'noopener';
-    wa.textContent = 'اسأل عنه على واتساب';
-    body.appendChild(wa);
+    if (soldOut) {
+      var out = document.createElement('span');
+      out.className = 'item-wa is-sold';
+      out.textContent = 'خلص';
+      body.appendChild(out);
+    } else {
+      var wa = document.createElement('a');
+      wa.className = 'item-wa';
+      wa.href = waLink(it.name, price, unit);
+      wa.target = '_blank';
+      wa.rel = 'noopener';
+      wa.textContent = 'اسأل عنه على واتساب';
+      body.appendChild(wa);
+    }
 
     card.appendChild(ph);
     card.appendChild(body);

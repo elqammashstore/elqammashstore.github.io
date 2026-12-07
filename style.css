@@ -456,6 +456,7 @@ h1, h2, h3 {
 }
 
 .item-ph {
+  position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
   background: var(--cream-2);
@@ -531,4 +532,27 @@ h1, h2, h3 {
 
 @media (min-width: 1000px) {
   .items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.item-badge {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  background: rgba(208, 43, 43, 0.94);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 5px 14px;
+  border-radius: 999px;
+}
+
+.item.is-sold .item-ph img {
+  filter: grayscale(65%);
+  opacity: 0.82;
+}
+
+.item-wa.is-sold {
+  background: #ece3d6;
+  color: #6b6156;
+  cursor: default;
 }
