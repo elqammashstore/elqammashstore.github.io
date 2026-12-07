@@ -1,5 +1,10 @@
 (function () {
   var WA_NUMBER = '201012855615';
+
+  var OFFER = window.OFFER || {};
+  var offerOld = Number(OFFER.oldPrice) || 0;
+  var offerEnd = OFFER.endsAt ? Date.parse(OFFER.endsAt) : NaN;
+  var offerActive = isFinite(offerEnd) && offerEnd > Date.now() && offerOld > 0;
   var grid = document.getElementById('items-grid');
   var section = document.getElementById('catalogue');
   if (!grid || !section) return;
@@ -77,6 +82,18 @@
     priceEl.appendChild(cur);
     priceEl.appendChild(document.createTextNode(' '));
     priceEl.appendChild(unitEl);
+
+    if (offerActive && Number(it.price) < offerOld) {
+      priceEl.appendChild(document.createTextNode(' '));
+      var oldEl = document.createElement('s');
+      oldEl.className = 'item-old';
+      oldEl.textContent = money(offerOld) + ' ج.م';
+      priceEl.appendChild(oldEl);
+      var chip = document.createElement('span');
+      chip.className = 'offer-chip';
+      chip.textContent = 'عرض';
+      priceEl.appendChild(chip);
+    }
     body.appendChild(priceEl);
 
     if (it.note) {
@@ -107,4 +124,38 @@
   });
 
   section.hidden = false;
+
+  function endOffer() {
+    var bar = document.getElementById('offer-bar');
+    if (bar) bar.hidden = true;
+    var stale = document.querySelectorAll('.item-old, .offer-chip');
+    for (var i = 0; i < stale.length; i++) {
+      if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
+    }
+  }
+
+  function startCountdown() {
+    var bar = document.getElementById('offer-bar');
+    var hEl = document.getElementById('offer-h');
+    var mEl = document.getElementById('offer-m');
+    if (!bar || !hEl || !mEl) return;
+    bar.hidden = false;
+    var timer = null;
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function tick() {
+      var left = offerEnd - Date.now();
+      if (left <= 0) {
+        if (timer) clearInterval(timer);
+        endOffer();
+        return;
+      }
+      var mins = Math.floor(left / 60000);
+      hEl.textContent = pad(Math.floor(mins / 60));
+      mEl.textContent = pad(mins % 60);
+    }
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
+  if (offerActive) startCountdown();
 })();
