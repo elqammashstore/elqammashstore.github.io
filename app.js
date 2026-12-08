@@ -82,10 +82,13 @@
     var body = document.createElement('div');
     body.className = 'item-body';
 
-    var name = document.createElement('h3');
-    name.className = 'item-name';
-    name.textContent = it.name;
-    body.appendChild(name);
+    // بعض الأقمشة بنعرضها من غير اسم اللون (البوستر بيقول كل حاجة)
+    if (it.hideName !== true) {
+      var name = document.createElement('h3');
+      name.className = 'item-name';
+      name.textContent = it.name;
+      body.appendChild(name);
+    }
 
     if (it.type) {
       var type = document.createElement('p');

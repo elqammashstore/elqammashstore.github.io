@@ -58,7 +58,7 @@ TEMPLATE = '''<!doctype html>
     <img src="../img/items/${id}.jpg" alt="${ogtitle}">
     <div class="body">
       <h1>${name}</h1>
-      <div class="type">${type}</div>
+      ${typeline}
       <div class="price">${pricehtml}</div>
       <a class="btn" href="https://wa.me/${wa}?text=${watext}" target="_blank" rel="noopener">اسأل عنه على واتساب</a>
       <div class="meta">صيدناوي، أعلى فرع اتصالات — العاشر من رمضان، الشرقية</div>
@@ -91,6 +91,8 @@ def parse_items():
             m = re.search(r'\b' + k + r':\s*(\d+(?:\.\d+)?)', s)
             if m:
                 d[k] = m.group(1)
+        if re.search(r'\bhideName:\s*true', s):
+            d["hideName"] = "true"
         items.append(d)
     return items
 
@@ -104,7 +106,16 @@ def main():
         url = "%s/item/%s.html" % (SITE, it["id"])
         img = "%s/img/items/%s.jpg" % (SITE, it["id"])
         type_ = it.get("type", "")
-        ogtitle = it["name"] + (" — " + type_ if type_ else "")
+        hidden = it.get("hideName") == "true"
+        if hidden:
+            # من غير اسم لون: العنوان هو نوع القماش
+            ogtitle = type_ or it["name"]
+            heading = ogtitle
+            typeline = ""
+        else:
+            ogtitle = it["name"] + (" — " + type_ if type_ else "")
+            heading = it["name"]
+            typeline = type_
         desc = "%s — %s ج.م/%s من القمّاش للأقمشة والسواريهات، العاشر من رمضان." % (ogtitle, price, unit)
         pricehtml = "%s ج.م <span>/ %s</span>" % (price, unit)
         old = it.get("oldPrice")
@@ -115,14 +126,14 @@ def main():
             safe="/",
         )
         html = (TEMPLATE
-                .replace("${title}", it["name"] + (" — " + type_ if type_ else ""))
+                .replace("${title}", ogtitle)
                 .replace("${ogtitle}", ogtitle)
                 .replace("${desc}", desc)
                 .replace("${url}", url)
                 .replace("${img}", img)
                 .replace("${id}", it["id"])
-                .replace("${name}", it["name"])
-                .replace("${type}", type_)
+                .replace("${name}", heading)
+                .replace("${typeline}", ('<div class="type">%s</div>' % typeline) if typeline else "")
                 .replace("${pricehtml}", pricehtml)
                 .replace("${wa}", WA)
                 .replace("${watext}", watext))
