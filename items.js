@@ -26,6 +26,6 @@ window.ITEMS = [
   { id: "geled-zeti",         name: "زيتي",      type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-zeti.jpg" },
   { id: "geled-nebiti",       name: "نبيتي",     type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-nebiti.jpg" },
   { id: "geled-ramadi",       name: "رمادي",     type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-ramadi.jpg" },
-  { id: "geled-bunni-fateh",  name: "بني فاتح",  type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-bunni-fateh.jpg" },
-  { id: "geled-rozi",         name: "روزي",      type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-rozi.jpg" },
+  { id: "geled-bunni-fateh",  name: "كامل",      type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-bunni-fateh.jpg" },
+  { id: "geled-rozi",         name: "روز",       type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-rozi.jpg" },
 ];
