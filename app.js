@@ -28,8 +28,7 @@
     var photo = it.photo ? new URL(it.photo, location.href).href : '';
     var text = 'السلام عليكم، عايز أستفسر عن ' + it.name + (it.type ? ' — ' + it.type : '') +
       ' — ' + price + ' ج.م/' + unit +
-      (photo ? '. الصورة: ' + photo : '') +
-      ' — متاح ولا خلص؟';
+      (photo ? '. الصورة: ' + photo : '.');
     return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
   }
 
