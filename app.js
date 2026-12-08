@@ -25,10 +25,12 @@
   // لينك الاستفسار: اسم القماش ولونه ونوعه وسعره، ومعاهم لينك مباشر لصورة القماش
   // عشان المحل يعرف العميل بيقصد أنهي واحد من غير ما يفتح الموقع.
   function waLink(it, price, unit) {
-    var photo = it.photo ? new URL(it.photo, location.href).href : '';
+    // لينك صفحة القماش نفسها: عليها صورة القماش ووسوم Open Graph، فواتساب يعرض الصورة في الشات
+    var link = it.id ? new URL('item/' + it.id + '.html', location.href).href
+                     : (it.photo ? new URL(it.photo, location.href).href : '');
     var text = 'السلام عليكم، عايز أستفسر عن ' + it.name + (it.type ? ' — ' + it.type : '') +
       ' — ' + price + ' ج.م/' + unit +
-      (photo ? '. الصورة: ' + photo : '.');
+      (link ? '. ' + link : '.');
     return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
   }
 
