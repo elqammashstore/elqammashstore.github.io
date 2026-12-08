@@ -229,6 +229,11 @@ h1, h2, h3 {
   object-fit: cover;
 }
 
+.ph a {
+  display: block;
+  height: 100%;
+}
+
 .gallery .tall .ph { aspect-ratio: 4 / 5; }
 
 .gallery figcaption {
