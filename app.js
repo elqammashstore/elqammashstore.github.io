@@ -67,9 +67,10 @@
 
     var ph = document.createElement('div');
     ph.className = 'item-ph';
+    if (it.photoRatio) ph.style.aspectRatio = it.photoRatio;
     var img = document.createElement('img');
     img.src = it.photo || 'img/f5.jpg';
-    img.alt = it.name + (it.type ? '، ' + it.type : '');
+    img.alt = it.hideName === true ? (it.type || it.name) : it.name + (it.type ? '، ' + it.type : '');
     img.loading = 'lazy';
     ph.appendChild(img);
     if (soldOut) {

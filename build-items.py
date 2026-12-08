@@ -24,8 +24,8 @@ TEMPLATE = '''<!doctype html>
 <meta property="og:image" content="${img}">
 <meta property="og:image:secure_url" content="${img}">
 <meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="900">
-<meta property="og:image:height" content="1200">
+<meta property="og:image:width" content="${imgw}">
+<meta property="og:image:height" content="${imgh}">
 <meta property="og:image:alt" content="${ogtitle}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${img}">
@@ -55,7 +55,7 @@ TEMPLATE = '''<!doctype html>
 <div class="wrap">
   <div class="brand"><img src="../img/logo-mark.png" alt=""><b>القمّاش</b></div>
   <div class="card">
-    <img src="../img/items/${id}.jpg" alt="${ogtitle}">
+    <img src="../${photo}" alt="${ogtitle}">
     <div class="body">
       <h1>${name}</h1>
       ${typeline}
@@ -104,7 +104,13 @@ def main():
         unit = it.get("unit") or "متر"
         price = money(it["price"])
         url = "%s/item/%s.html" % (SITE, it["id"])
-        img = "%s/img/items/%s.jpg" % (SITE, it["id"])
+        photo = it.get("photo") or ("img/items/%s.jpg" % it["id"])
+        img = "%s/%s" % (SITE, photo)
+        try:
+            from PIL import Image as _Im
+            imgw, imgh = _Im.open(photo).size
+        except Exception:
+            imgw, imgh = 900, 1200
         type_ = it.get("type", "")
         hidden = it.get("hideName") == "true"
         if hidden:
@@ -131,6 +137,9 @@ def main():
                 .replace("${desc}", desc)
                 .replace("${url}", url)
                 .replace("${img}", img)
+                .replace("${photo}", photo)
+                .replace("${imgw}", str(imgw))
+                .replace("${imgh}", str(imgh))
                 .replace("${id}", it["id"])
                 .replace("${name}", heading)
                 .replace("${typeline}", ('<div class="type">%s</div>' % typeline) if typeline else "")

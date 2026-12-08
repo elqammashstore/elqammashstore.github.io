@@ -5,6 +5,7 @@
    لو القماش خلص: زوّد soldOut: true في سطره، وهيبان عليه بادج "خلص" والزرار يتقفل.
    لو عايز تشطب سعر قديم على قماش معين: زوّد oldPrice: 500 في سطره (لازم يبقى أكبر من السعر الحالي).
    لو مش عايز اسم اللون يظهر تحت الصورة: زوّد hideName: true في سطره.
+   لو الصورة طويلة بنسبة 4:5 (بوستر) بدل صورة القماش العادية: زوّد photoRatio: "4/5".
 
    { id: "danitl-beige", name: "دانتيل فرنسي بيج", type: "دانتيل فرنسي", price: 450, unit: "متر", note: "", photo: "img/items/danitl-beige.jpg" },
 */
@@ -27,6 +28,6 @@ window.ITEMS = [
   { id: "geled-zeti",         name: "زيتي",      type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-zeti.jpg" },
   { id: "geled-nebiti",       name: "نبيتي",     type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-nebiti.jpg" },
   { id: "geled-ramadi",       name: "رمادي",     type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", photo: "img/items/geled-ramadi.jpg" },
-  { id: "geled-bunni-fateh",  name: "كامل",      type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", hideName: true, photo: "img/items/geled-bunni-fateh.jpg" },
-  { id: "geled-rozi",         name: "روز",       type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", hideName: true, photo: "img/items/geled-rozi.jpg" },
+  { id: "geled-bunni-fateh",  name: "كامل",      type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", hideName: true, photo: "img/promo/jeld-kamel.jpg", photoRatio: "4/5" },
+  { id: "geled-rozi",         name: "روز",       type: "جلد مبطن فرو", price: 450, oldPrice: 500, unit: "متر", note: "", hideName: true, photo: "img/promo/jeld-roz.jpg", photoRatio: "4/5" },
 ];
