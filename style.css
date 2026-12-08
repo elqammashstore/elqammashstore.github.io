@@ -243,6 +243,19 @@ h1, h2, h3 {
   line-height: 1.6;
 }
 
+/* سكشن صوف مكتكت كاروه: 4 في الصف على الموبايل، و6 من 1000px وطالع */
+#wool .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+
+#wool .gallery figcaption {
+  margin: 6px 1px 2px;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+@media (min-width: 700px) {
+  #wool .gallery { gap: 12px; }
+}
+
 /* ---------- shop info ---------- */
 
 .info-card {
@@ -539,7 +552,7 @@ h1, h2, h3 {
 
 @media (min-width: 1000px) {
   .items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #wool .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #wool .gallery { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
 }
 
 .item-badge {
