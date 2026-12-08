@@ -142,12 +142,14 @@
     grid.appendChild(card);
   });
 
-  // سعر رينج الصوف في سكشن البوسترات — من نفس بيانات الكتالوج، عشان يتحدّث لوحده
+  // سعر رينج الصوف في سكشن البوسترات — من نفس بيانات الكتالوج، عشان يتحدّث لوحده.
+  // السعر مكتوب كمان في الـHTML نفسه عشان يبان لو الجافاسكريبت اتأخر أو ماشتغلش.
   var woolBox = document.getElementById('wool-price');
   if (woolBox) {
     var woolItem = items.filter(function (it) { return it.type === 'صوف مكتكت كاروه'; })[0];
     if (woolItem) {
       var woolUnit = woolItem.unit || 'متر';
+      woolBox.textContent = '';
       woolBox.appendChild(priceNode('span', null, money(woolItem.price), woolUnit));
       if (offerActive && Number(woolItem.price) < offerOld) {
         woolBox.appendChild(document.createTextNode(' '));
