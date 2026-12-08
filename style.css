@@ -504,6 +504,11 @@ h1, h2, h3 {
   color: var(--ink-soft);
 }
 
+/* سعر رينج الصوف في سكشن البوسترات */
+.wool-price {
+  margin-top: 14px;
+}
+
 .item-note {
   margin: 0;
   font-size: 0.85rem;
@@ -531,6 +536,7 @@ h1, h2, h3 {
 
 @media (min-width: 1000px) {
   .items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #wool .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .item-badge {
