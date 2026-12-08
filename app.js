@@ -106,12 +106,16 @@
       priceEl.appendChild(document.createTextNode(' '));
       priceEl.appendChild(priceNode('s', 'item-was', money(ownOld), unit));
     } else if (offerActive && Number(it.price) < offerOld) {
-      priceEl.appendChild(document.createTextNode(' '));
-      priceEl.appendChild(priceNode('s', 'item-old', money(offerOld), unit));
+      // السعر القديم والبادج في غلاف واحد عشان يلفّوا مع بعض على سطر واحد في الكارت الضيق
+      var wrap = document.createElement('span');
+      wrap.className = 'price-old-wrap';
+      wrap.appendChild(priceNode('s', 'item-old', money(offerOld), unit));
       var chip = document.createElement('span');
       chip.className = 'offer-chip';
       chip.textContent = 'عرض';
-      priceEl.appendChild(chip);
+      wrap.appendChild(chip);
+      priceEl.appendChild(document.createTextNode(' '));
+      priceEl.appendChild(wrap);
     }
     body.appendChild(priceEl);
 
@@ -151,7 +155,7 @@
   function endOffer() {
     var bar = document.getElementById('offer-bar');
     if (bar) bar.hidden = true;
-    var stale = document.querySelectorAll('.item-old, .offer-chip');
+    var stale = document.querySelectorAll('.item-old, .offer-chip, .price-old-wrap');
     for (var i = 0; i < stale.length; i++) {
       if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
     }

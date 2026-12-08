@@ -438,6 +438,7 @@ h1, h2, h3 {
 
 @media (max-width: 699px) {
   body { padding-bottom: 78px; }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -449,8 +450,8 @@ h1, h2, h3 {
 
 .items {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .item {
@@ -581,7 +582,7 @@ h1, h2, h3 {
 }
 
 @media (min-width: 700px) {
-  .items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .items { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 }
 
 @media (min-width: 1000px) {
@@ -692,4 +693,36 @@ h1, h2, h3 {
   font-size: 0.72rem;
   font-weight: 800;
   vertical-align: middle;
+}
+
+/* ---------- كروت الكتالوج على الموبايل: اتنين في الصف ---------- */
+@media (max-width: 699px) {
+
+  .item-body { gap: 4px; padding: 10px 10px 12px; }
+  .item-name { font-size: 0.92rem; line-height: 1.45; }
+  .item-type { font-size: 0.7rem; }
+
+  /* سطر السعر بيلف لوحده بدل ما يتقطع في نص الرقم */
+  .item-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 4px;
+    font-size: 0.95rem;
+  }
+  .item-price > span,
+  .item-price > s,
+  .item-price > .price-old-wrap { white-space: nowrap; }
+  .item-price > .price-old-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    column-gap: 4px;
+  }
+  .item-price .cur,
+  .item-price .unit { font-size: 0.7rem; }
+  .item-old,
+  .item-was { font-size: 0.76rem; }
+  .offer-chip { margin-inline-start: 0; padding: 1px 7px; font-size: 0.66rem; }
+
+  .item-wa { min-height: 40px; font-size: 0.7rem; padding-inline: 4px; white-space: nowrap; }
 }
