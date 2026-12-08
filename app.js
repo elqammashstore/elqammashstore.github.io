@@ -96,7 +96,12 @@
 
     var priceEl = priceNode('p', 'item-price', price, unit);
 
-    if (offerActive && Number(it.price) < offerOld) {
+    // سعر قديم خاص بالقماش نفسه (مش عرض الموقع): يتشطب ويفضل زي ما هو
+    var ownOld = Number(it.oldPrice) || 0;
+    if (ownOld > Number(it.price)) {
+      priceEl.appendChild(document.createTextNode(' '));
+      priceEl.appendChild(priceNode('s', 'item-was', money(ownOld), unit));
+    } else if (offerActive && Number(it.price) < offerOld) {
       priceEl.appendChild(document.createTextNode(' '));
       priceEl.appendChild(priceNode('s', 'item-old', money(offerOld), unit));
       var chip = document.createElement('span');

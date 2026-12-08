@@ -613,6 +613,14 @@ h1, h2, h3 {
   text-decoration: line-through;
 }
 
+/* سعر قديم ثابت على القماش نفسه (مش عرض بوقت) */
+.item-was {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #9a8b7c;
+  text-decoration: line-through;
+}
+
 .offer-chip {
   display: inline-block;
   margin-inline-start: 6px;
