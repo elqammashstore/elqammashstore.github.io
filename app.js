@@ -142,22 +142,9 @@
     grid.appendChild(card);
   });
 
-  // سعر رينج الصوف في سكشن البوسترات — من نفس بيانات الكتالوج، عشان يتحدّث لوحده.
-  // السعر مكتوب كمان في الـHTML نفسه عشان يبان لو الجافاسكريبت اتأخر أو ماشتغلش.
-  var woolBox = document.getElementById('wool-price');
-  if (woolBox) {
-    var woolItem = items.filter(function (it) { return it.type === 'صوف مكتكت كاروه'; })[0];
-    if (woolItem) {
-      var woolUnit = woolItem.unit || 'متر';
-      woolBox.textContent = '';
-      woolBox.appendChild(priceNode('span', null, money(woolItem.price), woolUnit));
-      if (offerActive && Number(woolItem.price) < offerOld) {
-        woolBox.appendChild(document.createTextNode(' '));
-        woolBox.appendChild(priceNode('s', 'item-old', money(offerOld), woolUnit));
-      }
-      woolBox.hidden = false;
-    }
-  }
+  // سطر سعر الصوف مكتوب ثابت في الـHTML (220 وبادج عرض و250 مشطوبة) عشان يظهر مع الصفحة
+  // من غير جافاسكريبت. هنا بنشيل الشطبة والبادج بس لو العرض خلص، والسعر بيفضل زي ما هو.
+  if (!offerActive) endOffer();
 
   section.hidden = false;
 

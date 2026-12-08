@@ -504,9 +504,12 @@ h1, h2, h3 {
   color: var(--ink-soft);
 }
 
-/* سعر رينج الصوف في سكشن البوسترات */
-.wool-price {
-  margin-top: 14px;
+/* سعر رينج الصوف في سكشن البوسترات — بنفس تقل سعر الكارت في الكتالوج */
+.section-head .wool-price {
+  margin: 14px 0 0;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .item-note {
