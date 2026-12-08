@@ -22,8 +22,14 @@
     return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
   }
 
-  function waLink(name, price, unit) {
-    var text = 'السلام عليكم، عايز أستفسر عن ' + name + ' — السعر ' + price + ' ج.م ' + unit + '. متاح؟';
+  // لينك الاستفسار: اسم القماش ولونه ونوعه وسعره، ومعاهم لينك مباشر لصورة القماش
+  // عشان المحل يعرف العميل بيقصد أنهي واحد من غير ما يفتح الموقع.
+  function waLink(it, price, unit) {
+    var photo = it.photo ? new URL(it.photo, location.href).href : '';
+    var text = 'السلام عليكم، عايز أستفسر عن ' + it.name + (it.type ? ' — ' + it.type : '') +
+      ' — ' + price + ' ج.م/' + unit +
+      (photo ? '. الصورة: ' + photo : '') +
+      ' — متاح ولا خلص؟';
     return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
   }
 
@@ -114,7 +120,7 @@
     } else {
       var wa = document.createElement('a');
       wa.className = 'item-wa';
-      wa.href = waLink(it.name, price, unit);
+      wa.href = waLink(it, price, unit);
       wa.target = '_blank';
       wa.rel = 'noopener';
       wa.textContent = 'اسأل عنه على واتساب';
