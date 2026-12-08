@@ -517,12 +517,40 @@ h1, h2, h3 {
   color: var(--ink-soft);
 }
 
-/* سعر رينج الصوف في سكشن البوسترات — بنفس تقل سعر الكارت في الكتالوج */
-.section-head .wool-price {
-  margin: 14px 0 0;
-  font-size: 1.18rem;
+/* كارت البوستر: اسم القصة، نوع القماش، والسعر */
+#wool .gallery figcaption .w-type {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+#wool .gallery figcaption .w-price {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.74rem;
   font-weight: 800;
   color: var(--ink);
+  white-space: nowrap;
+}
+
+#wool .gallery figcaption .w-price .cur,
+#wool .gallery figcaption .w-price .unit {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+#wool .gallery figcaption .w-price s {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #9a8b7c;
+  text-decoration: line-through;
+}
+
+#wool .gallery figcaption .w-price s {
+  display: block;
+  margin-top: 1px;
 }
 
 .item-note {
