@@ -243,17 +243,17 @@ h1, h2, h3 {
   line-height: 1.6;
 }
 
-/* سكشن صوف مكتكت كاروه: 4 في الصف على الموبايل، و6 من 1000px وطالع */
-#wool .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+/* سكشن صوف مكتكت كاروه: اتنين في الصف على الموبايل، وتلاتة من 1000px وطالع */
+#wool .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
 #wool .gallery figcaption {
-  margin: 6px 1px 2px;
-  font-size: 0.72rem;
-  line-height: 1.45;
+  margin: 8px 2px 4px;
+  font-size: 0.8rem;
+  line-height: 1.5;
 }
 
 @media (min-width: 700px) {
-  #wool .gallery { gap: 12px; }
+  #wool .gallery { gap: 18px; }
 }
 
 /* ---------- shop info ---------- */
@@ -519,45 +519,36 @@ h1, h2, h3 {
 }
 
 /* كارت البوستر: اسم القصة، نوع القماش، والسعر */
-#wool .gallery figcaption .w-cut {
-  display: block;
-  color: var(--ink);
-  font-weight: 700;
-}
-
 #wool .gallery figcaption .w-type {
   display: block;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink);
 }
 
 #wool .gallery figcaption .w-price {
   display: block;
-  margin-top: 3px;
-  font-size: 0.74rem;
+  margin-top: 4px;
+  font-size: 0.95rem;
   font-weight: 800;
   color: var(--ink);
-  white-space: nowrap;
 }
+
+#wool .gallery figcaption .w-price > span,
+#wool .gallery figcaption .w-price > s { white-space: nowrap; }
 
 #wool .gallery figcaption .w-price .cur,
 #wool .gallery figcaption .w-price .unit {
-  font-size: 0.62rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--ink-soft);
 }
 
 #wool .gallery figcaption .w-price s {
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: #9a8b7c;
   text-decoration: line-through;
-}
-
-#wool .gallery figcaption .w-price s {
-  display: block;
-  margin-top: 1px;
 }
 
 .item-note {
@@ -587,7 +578,7 @@ h1, h2, h3 {
 
 @media (min-width: 1000px) {
   .items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #wool .gallery { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+  #wool .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 }
 
 .item-badge {
