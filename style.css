@@ -518,6 +518,12 @@ h1, h2, h3 {
 }
 
 /* كارت البوستر: اسم القصة، نوع القماش، والسعر */
+#wool .gallery figcaption .w-cut {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+}
+
 #wool .gallery figcaption .w-type {
   display: block;
   font-size: 0.68rem;
