@@ -243,6 +243,10 @@ body.receipt #printRoot { page: receipt; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--cream); }
 .seg label { padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .disc-amt { color: var(--red); font-weight: 800; }
+.gain { color: #14713a; font-weight: 700; }
+.loss { color: var(--red); font-weight: 700; }
+.margin-cell { line-height: 1.3; }
+.margin-cell .hint { font-size: 12px; }
 .inv-disc { color: #d02b2b; font-weight: 800; }
 .seg input { position: absolute; opacity: 0; }
 .seg input:checked + span { color: #fff; }
@@ -375,7 +379,7 @@ body.receipt #printRoot { page: receipt; }
           <input type="number" id="saleMetres" inputmode="decimal" min="0.25" step="0.25" placeholder="2.5">
         </div>
         <div class="field">
-          <label for="salePrice">سعر المتر</label>
+          <label for="salePrice">سعر البيع للمتر</label>
           <input type="number" id="salePrice" inputmode="decimal" min="0" step="1">
         </div>
       </div>
@@ -451,8 +455,12 @@ body.receipt #printRoot { page: receipt; }
           <input type="text" id="fColor" placeholder="مثال: كريمي">
         </div>
         <div class="field">
-          <label for="fPrice">سعر المتر (ج.م)</label>
+          <label for="fPrice">سعر البيع للمتر (ج.م)</label>
           <input type="number" id="fPrice" inputmode="decimal" min="0" step="1">
+        </div>
+        <div class="field">
+          <label for="fCost">سعر الشراء للمتر (ج.م)</label>
+          <input type="number" id="fCost" inputmode="decimal" min="0" step="1">
         </div>
         <div class="field">
           <label for="fMetres">الأمتار الموجودة</label>
@@ -463,6 +471,7 @@ body.receipt #printRoot { page: receipt; }
           <input type="number" id="fLow" inputmode="decimal" min="0" step="0.5" value="5">
         </div>
       </div>
+      <div class="hint" id="fMargin" style="margin-top:10px"></div>
       <div class="err" id="fabricErr"></div>
       <div class="btn-row">
         <button class="btn btn-primary" id="btnSaveFabric">حفظ القماش</button>
@@ -474,11 +483,12 @@ body.receipt #printRoot { page: receipt; }
       <h3>قائمة الأقمشة <span class="muted" style="font-size:14px;font-family:'Almarai',sans-serif" id="stockSummary"></span></h3>
       <div class="tbl-wrap">
         <table class="tbl" id="tblFabrics">
-          <thead><tr><th>القماش</th><th>اللون</th><th>سعر المتر</th><th>الفاضل</th><th>الحالة</th><th></th></tr></thead>
+          <thead><tr><th>القماش</th><th>اللون</th><th>سعر البيع</th><th>سعر الشراء</th><th>المكسب/متر</th><th>الفاضل</th><th>الحالة</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
       <div class="empty" id="fabricsEmpty">لسه مفيش أقمشة. زوّد أول قماش من الفورم فوق.</div>
+      <div class="hint" style="margin-top:8px">المكسب للمتر = سعر البيع − سعر الشراء، والنسبة محسوبة من سعر البيع.</div>
     </div>
   </section>
 
@@ -766,9 +776,16 @@ body.receipt #printRoot { page: receipt; }
     list.forEach(function (f) {
       var tr = document.createElement('tr');
       var st = num(f.metres) <= 0 ? '<span class="badge low">خلص</span>' : (isLow(f) ? '<span class="badge low">قرب يخلص</span>' : '<span class="badge ok">تمام</span>');
+      var sell = num(f.price), cost = num(f.cost);
+      var marg = cost > 0 && sell > 0 ? round2(sell - cost) : null;
+      var margCell = marg === null ? '<span class="muted">—</span>'
+        : '<div class="margin-cell"><span class="' + (marg < 0 ? 'loss' : 'gain') + '">' + money(marg) + '</span>' +
+          '<div class="hint">' + Math.round(marg / sell * 100) + '%</div></div>';
       tr.innerHTML = '<td class="strong">' + esc(f.name) + '</td>' +
         '<td>' + esc(f.color || '—') + '</td>' +
         '<td class="num">' + money(f.price) + '</td>' +
+        '<td class="num">' + (cost > 0 ? money(cost) : '<span class="muted">—</span>') + '</td>' +
+        '<td class="num">' + margCell + '</td>' +
         '<td class="num">' + fmt(f.metres) + ' متر</td>' +
         '<td>' + st + '</td>' +
         '<td><div class="acts">' +
@@ -779,13 +796,18 @@ body.receipt #printRoot { page: receipt; }
     });
     $('fabricsEmpty').style.display = list.length ? 'none' : 'block';
     var m = DB.fabrics.reduce(function (a, f) { return a + num(f.metres); }, 0);
-    $('stockSummary').textContent = '— ' + DB.fabrics.length + ' ' + cnt(DB.fabrics.length, 'قماش', 'أقمشة') + '، ' + fmt(m) + ' متر في المخزن';
+    var exp = 0, hasCost = false;
+    DB.fabrics.forEach(function (f) {
+      if (num(f.cost) > 0) { hasCost = true; exp += num(f.metres) * (num(f.price) - num(f.cost)); }
+    });
+    $('stockSummary').textContent = '— ' + DB.fabrics.length + ' ' + cnt(DB.fabrics.length, 'قماش', 'أقمشة') + '، ' + fmt(m) + ' متر في المخزن' +
+      (hasCost ? ' · مكسب متوقع من الفاضل ' + money(round2(exp)) : '');
   }
 
   function clearFabricForm() {
     editingFabric = null;
-    $('fName').value = ''; $('fColor').value = ''; $('fPrice').value = ''; $('fMetres').value = '';
-    $('fLow').value = 5; $('fabricErr').textContent = '';
+    $('fName').value = ''; $('fColor').value = ''; $('fPrice').value = ''; $('fCost').value = ''; $('fMetres').value = '';
+    $('fLow').value = 5; $('fabricErr').textContent = ''; $('fMargin').textContent = '';
     $('fabricFormTitle').textContent = 'أضف قماش';
     $('btnSaveFabric').textContent = 'حفظ القماش';
     $('btnCancelFabric').hidden = true;
@@ -795,23 +817,38 @@ body.receipt #printRoot { page: receipt; }
     var name = $('fName').value.trim();
     var color = $('fColor').value.trim();
     var price = num($('fPrice').value);
+    var cost = num($('fCost').value);
     var metres = num($('fMetres').value);
     var low = $('fLow').value === '' ? 5 : num($('fLow').value);
     if (!name) { $('fabricErr').textContent = 'اكتب اسم القماش.'; $('fName').focus(); return; }
-    if (price <= 0) { $('fabricErr').textContent = 'اكتب سعر المتر (أكبر من صفر).'; $('fPrice').focus(); return; }
+    if (price <= 0) { $('fabricErr').textContent = 'اكتب سعر البيع للمتر (أكبر من صفر).'; $('fPrice').focus(); return; }
+    if (cost < 0) { $('fabricErr').textContent = 'سعر الشراء مينفعش يكون أقل من صفر.'; $('fCost').focus(); return; }
     if ($('fMetres').value === '' || metres < 0) { $('fabricErr').textContent = 'اكتب الأمتار الموجودة (ممكن تكون صفر).'; $('fMetres').focus(); return; }
     $('fabricErr').textContent = '';
     if (editingFabric) {
       var f = fabricById(editingFabric);
-      if (f) { f.name = name; f.color = color; f.price = price; f.metres = metres; f.low = low; }
+      if (f) { f.name = name; f.color = color; f.price = price; f.cost = cost; f.metres = metres; f.low = low; }
       toast('تم تعديل ' + name);
     } else {
-      DB.fabrics.push({ id: uid('f'), name: name, color: color, price: price, metres: metres, low: low, created: Date.now() });
+      DB.fabrics.push({ id: uid('f'), name: name, color: color, price: price, cost: cost, metres: metres, low: low, created: Date.now() });
       toast('تمت إضافة ' + name + ' للمخزون');
     }
     save(); clearFabricForm(); renderAll();
   });
   $('btnCancelFabric').addEventListener('click', clearFabricForm);
+
+  function updateMarginHint() {
+    var sell = num($('fPrice').value), cost = num($('fCost').value);
+    var el = $('fMargin');
+    if (!(sell > 0) || !(cost > 0)) { el.textContent = ''; return; }
+    var m = round2(sell - cost);
+    var pct = Math.round(m / sell * 100);
+    el.innerHTML = 'المكسب: <b class="' + (m < 0 ? 'loss' : 'gain') + '">' + money(m) + '</b> للمتر — ' + pct + '% من سعر البيع' +
+      (num($('fMetres').value) > 0 ? ' · مكسب متوقع من الكمية: <b>' + money(round2(m * num($('fMetres').value))) + '</b>' : '');
+  }
+  $('fPrice').addEventListener('input', updateMarginHint);
+  $('fCost').addEventListener('input', updateMarginHint);
+  $('fMetres').addEventListener('input', updateMarginHint);
 
   /* ================= العملاء ================= */
   function renderCustomers() {
@@ -1242,7 +1279,9 @@ body.receipt #printRoot { page: receipt; }
       if (!f) return;
       editingFabric = f.id;
       $('fName').value = f.name; $('fColor').value = f.color || ''; $('fPrice').value = f.price;
+      $('fCost').value = num(f.cost) > 0 ? f.cost : '';
       $('fMetres').value = f.metres; $('fLow').value = f.low == null ? 5 : f.low;
+      updateMarginHint();
       $('fabricFormTitle').textContent = 'تعديل: ' + f.name;
       $('btnSaveFabric').textContent = 'حفظ التعديل';
       $('btnCancelFabric').hidden = false;
