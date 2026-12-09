@@ -1356,9 +1356,26 @@ body.receipt #printRoot { page: receipt; }
     if (delF) {
       var fd = fabricById(delF);
       if (!fd) return;
-      if (!confirm('تحذف «' + fd.name + (fd.color ? ' — ' + fd.color : '') + '» من المخزون؟ الفواتير القديمة مش هتتأثر.')) return;
+      var usedIn = DB.sales.filter(function (s) {
+        return s.lines.some(function (l) { return l.fabricId === delF; });
+      }).length;
+      var inCart = cart.filter(function (l) { return l.fabricId === delF; }).length;
+      var msg = 'تحذف «' + fd.name + (fd.color ? ' — ' + fd.color : '') + '» من المخزون؟';
+      if (usedIn) {
+        msg += '\n\nالقماش ده متسجل في ' + cnt(usedIn, 'فاتورة واحدة', 'فاتورتين', 'فواتير') + ' قديمة — هتفضل زي ما هي وورقها يطبع عادي، بس مش هيبان في المخزون ولا في اختيار القماش.';
+      } else {
+        msg += '\n\nمش متسجل في أي فاتورة قديمة.';
+      }
+      if (inCart) msg += '\n\nوهو كمان في البيعة اللي لسه مفتوحة — هشيله منها.';
+      if (!confirm(msg)) return;
       DB.fabrics = DB.fabrics.filter(function (x) { return x.id !== delF; });
-      save(); renderAll(); toast('تم الحذف');
+      if (editingFabric === delF) clearFabricForm();
+      if (inCart) {
+        cart = cart.filter(function (l) { return l.fabricId !== delF; });
+        saveCart(); renderCart();
+      }
+      save(); renderAll();
+      toast(inCart ? 'تم الحذف، وشيلناه من البيعة المفتوحة' : 'تم الحذف');
       return;
     }
     var rmLine = t.getAttribute('data-rm-line');
