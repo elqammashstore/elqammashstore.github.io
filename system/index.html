@@ -1325,6 +1325,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
   }
 
   var currentSaleId = null;
+  var payCtx = null;
   function openInvoice(saleId) {
     var s = null;
     DB.sales.forEach(function (x) { if (x.id === saleId) s = x; });
@@ -1459,9 +1460,10 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
     var c = customerById(cid);
     if (!c) return;
     var bal = balanceOf(cid);
+    payCtx = { cid: cid, statementOnly: !!statementOnly };
     var moves = [];
     DB.sales.forEach(function (s) { if (s.customerId === cid && num(s.due) > 0) moves.push({ ts: s.ts, kind: 'sale', label: 'فاتورة #' + pad4(s.no) + (s.lines.length ? ' — ' + s.lines.map(function (l) { return l.name; }).join(' + ') : ''), amount: num(s.due) }); });
-    DB.payments.forEach(function (p) { if (p.customerId === cid) moves.push({ ts: p.ts, kind: 'pay', label: 'دفعة', amount: -num(p.amount) }); });
+    DB.payments.forEach(function (p) { if (p.customerId === cid) moves.push({ id: p.id, ts: p.ts, kind: 'pay', label: 'دفعة', amount: -num(p.amount) }); });
     moves.sort(function (a, b) { return new Date(b.ts) - new Date(a.ts); });
 
     var html = '<div class="total-line"><span>العميل</span><span class="strong">' + esc(c.name) + (c.phone ? ' — <span class="tel">' + esc(c.phone) + '</span>' : '') + '</span></div>' +
@@ -1480,7 +1482,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
       html += '<tr><td colspan="4" class="muted">مفيش حركات لسه.</td></tr>';
     } else {
       moves.forEach(function (m) {
-        html += '<tr><td class="num">' + dateAr(m.ts) + '</td><td>' + esc(m.label) + '</td>' +
+        html += '<tr><td class="num">' + dateAr(m.ts) + '</td><td>' + esc(m.label) + (m.kind === 'pay' ? ' <button class="btn btn-sm btn-danger" data-del-pay="' + m.id + '">حذف</button>' : '') + '</td>' +
           '<td class="num">' + (m.amount > 0 ? money(m.amount) : '—') + '</td>' +
           '<td class="num">' + (m.amount < 0 ? money(-m.amount) : '—') + '</td></tr>';
       });
@@ -1581,6 +1583,16 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
     if (printId) { openInvoice(printId); return; }
     var delSale = t.getAttribute('data-del-sale');
     if (delSale) { deleteSale(delSale); return; }
+    var delPay = t.getAttribute('data-del-pay');
+    if (delPay) {
+      if (!confirm('تحذف الدفعة دي؟ رصيد العميل هيرجع زي ما كان قبلها.')) return;
+      DB.payments = DB.payments.filter(function (p) { return p.id !== delPay; });
+      save();
+      renderAll();
+      toast('اتحذفت الدفعة');
+      if (payCtx) openPayment(payCtx.cid, payCtx.statementOnly);
+      return;
+    }
     var delCust = t.getAttribute('data-del-c');
     if (delCust) { deleteCustomer(delCust); return; }
     var editF = t.getAttribute('data-edit-f');
@@ -1728,7 +1740,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
   load();
   loadCart();
   applyPrintSize('receipt');
-  var APP_VER = 'v7 · 9 ديسمبر 2026، 1:15 م';
+  var APP_VER = 'v8 · 9 ديسمبر 2026، 2:20 م';
   $('appVer').textContent = 'نسخة السيستم: ' + APP_VER;
   $('verBadge').textContent = 'نسخة ' + APP_VER;
   $('verBadge').addEventListener('click', function () {
