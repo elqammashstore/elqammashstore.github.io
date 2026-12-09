@@ -841,3 +841,27 @@ h1, h2, h3 {
   .video-copy { padding: 0 8px; }
 }
 
+
+/* ---------- سكشن ألوان التريكو الشانيلية ---------- */
+#tricot .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+#tricot .gallery .ph { aspect-ratio: 4 / 5; }
+
+#tricot .gallery figcaption {
+  margin: 8px 2px 4px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+#tricot .gallery .t-color {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+@media (min-width: 700px) {
+  #tricot .gallery { gap: 18px; }
+}
+
+@media (min-width: 1100px) {
+  #tricot .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+}
