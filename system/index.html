@@ -60,6 +60,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .top-note { margin-inline-start: auto; font-size: 12px; color: rgba(255,255,255,.6); text-align: start; max-width: 260px; }
 .net { display: flex; align-items: center; gap: 6px; background: #b45309; color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .net .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; flex: none; }
+#paidWarn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#paidWarn .btn { flex: none; }
 .install p { margin: 0; font-size: 14px; line-height: 1.7; }
 .install .acts { margin-top: 10px; }
 
@@ -453,6 +455,10 @@ body.receipt #printRoot { page: receipt; }
       <div class="total-line big"><span>الإجمالي بعد الخصم</span><span id="sumTotal">0 ج.م</span></div>
       <div class="total-line"><span>المدفوع</span><span class="strong" id="sumPaid">0 ج.م</span></div>
       <div class="total-line"><span>الباقي على العميل</span><span class="strong" id="sumDue">0 ج.م</span></div>
+      <div class="err" id="paidWarn" hidden>
+        <span id="paidWarnText"></span>
+        <button class="btn btn-sm" id="btnPaidFix">خليه المبلغ الكامل</button>
+      </div>
       <div class="err" id="saveErr"></div>
       <div class="btn-row">
         <button class="btn btn-primary" id="btnSavePrint">احفظ البيعة واطبع الفاتورة</button>
@@ -1044,8 +1050,9 @@ body.receipt #printRoot { page: receipt; }
     $('cartTotal').textContent = money(total);
     var mode = document.querySelector('input[name="payMode"]:checked').value;
     var c = saleCalc();
-    if (mode === 'cash') $('salePaid').value = c.total ? c.total : '';
+    if (mode === 'cash' && !paidTouched) setPaidAuto(c.total ? c.total : '');
     updateSaleSums();
+    updatePaidWarn();
   }
 
   function round2(n) { return Math.round(n * 100) / 100; }
@@ -1071,17 +1078,52 @@ body.receipt #printRoot { page: receipt; }
     $('sumPaid').textContent = money(paid);
     $('sumDue').textContent = money(due > 0 ? due : 0);
   }
-  $('salePaid').addEventListener('input', updateSaleSums);
+  var paidTouched = false;
+  var settingPaid = false;
+  function setPaidAuto(v) {
+    settingPaid = true;
+    $('salePaid').value = v;
+    settingPaid = false;
+  }
+  function updatePaidWarn() {
+    var c = saleCalc();
+    var paid = num($('salePaid').value);
+    var w = $('paidWarn');
+    if (!w) return;
+    if (paid > c.total + 0.004) {
+      $('paidWarnText').textContent = 'المدفوع ' + money(paid) + ' أكبر من الإجمالي بعد الخصم ' + money(c.total) + '.';
+      w.hidden = false;
+    } else {
+      w.hidden = true;
+    }
+  }
+  $('btnPaidFix').addEventListener('click', function () {
+    setPaidAuto(saleCalc().total || '');
+    paidTouched = false;
+    updateSaleSums();
+    updatePaidWarn();
+    $('saveErr').textContent = '';
+    $('salePaid').focus();
+  });
+  $('salePaid').addEventListener('input', function () {
+    updateSaleSums();
+    if (!settingPaid) {
+      paidTouched = Math.abs(num($('salePaid').value) - saleCalc().total) > 0.004;
+    }
+    updatePaidWarn();
+  });
   $('saleDisc').addEventListener('input', function () {
     var mode = document.querySelector('input[name="payMode"]:checked').value;
-    if (mode === 'cash') $('salePaid').value = saleCalc().total || '';
+    if (mode === 'cash' && !paidTouched) setPaidAuto(saleCalc().total || '');
     updateSaleSums();
+    updatePaidWarn();
   });
   document.querySelectorAll('input[name="payMode"]').forEach(function (r) {
     r.addEventListener('change', function () {
-      if (r.value === 'cash' && r.checked) $('salePaid').value = saleCalc().total || '';
-      if (r.value === 'credit' && r.checked) $('salePaid').value = 0;
+      if (r.value === 'cash' && r.checked) { setPaidAuto(saleCalc().total || ''); paidTouched = false; }
+      if (r.value === 'credit' && r.checked) { setPaidAuto(0); paidTouched = false; }
       updateSaleSums();
+      updatePaidWarn();
     });
   });
 
@@ -1091,7 +1133,18 @@ body.receipt #printRoot { page: receipt; }
     var total = calc.total;
     var paid = num($('salePaid').value);
     if (paid < 0) paid = 0;
-    if (paid > total) { $('saveErr').textContent = 'المدفوع أكبر من الإجمالي. اتأكد من الرقم.'; return; }
+    if (paid > total + 0.004) {
+      if (!confirm('المدفوع ' + money(paid) + ' أكبر من الإجمالي بعد الخصم ' + money(total) + '.\n\nأسجله ' + money(total) + '؟')) {
+        $('saveErr').textContent = 'المدفوع أكبر من الإجمالي — خليه ' + money(total) + ' أو أقل.';
+        updatePaidWarn();
+        return;
+      }
+      paid = total;
+      setPaidAuto(total);
+      paidTouched = false;
+      updateSaleSums();
+      updatePaidWarn();
+    }
     var due = round2(total - paid);
     var custName = $('saleCustomer').value.trim();
     if (due > 0 && !custName) {
@@ -1151,6 +1204,8 @@ body.receipt #printRoot { page: receipt; }
     lastAutoPhone = '';
     document.querySelector('input[name="payMode"][value="cash"]').checked = true;
     $('salePaid').value = '';
+    paidTouched = false;
+    if ($('paidWarn')) $('paidWarn').hidden = true;
     $('saleDisc').value = 0;
     renderAll();
     toast('تم حفظ الفاتورة #' + pad4(sale.no));
