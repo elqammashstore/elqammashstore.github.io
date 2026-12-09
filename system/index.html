@@ -352,7 +352,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
   main { padding: 14px 12px 60px; }
 }
 </style>
-<style id="pageStyle">@page receipt { margin: 0; }</style>
+<style id="pageStyle">@page receipt { size: 80mm 150mm; margin: 0; }</style>
 </head>
 <body>
 
@@ -1384,9 +1384,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
   function firePrint() {
     if (printMode === 'receipt') {
       var st = $('pageStyle');
-      /* مفيش مقاس صفحة من عندنا: الصفحة بتاخد مقاس ورق الطابعة نفسه،
-         عشان المتصفح ميجوّش المحتوى في نص الورقة ويسيب فراغ فوق */
-      if (st) st.textContent = '@page receipt { margin: 0; }';
+      if (st) st.textContent = '@page receipt { size: 80mm ' + receiptPageHeight() + 'mm; margin: 0; }';
     }
     var oldTitle = document.title;
     document.title = 'فاتورة القمّاش';
