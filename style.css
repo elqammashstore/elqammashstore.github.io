@@ -854,8 +854,34 @@ h1, h2, h3 {
 }
 
 #tricot .gallery .t-color {
+  display: block;
   font-weight: 800;
   color: var(--ink);
+}
+
+#tricot .gallery .t-price {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+#tricot .gallery .t-price bdi { unicode-bidi: isolate; }
+
+#tricot .gallery .t-price .cur,
+#tricot .gallery .t-price .unit {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+#tricot .gallery .t-price s {
+  margin-inline-start: 3px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #9a8b7c;
+  text-decoration: line-through;
 }
 
 @media (min-width: 700px) {
