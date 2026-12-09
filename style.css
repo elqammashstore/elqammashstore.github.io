@@ -86,20 +86,14 @@ h1, h2, h3 {
 .hero-bg img {
   position: absolute;
   top: 0;
-  width: 56%;
+  width: 50%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(1.16) saturate(1.08) contrast(1.02);
 }
 
-.hero-bg img:first-child { left: 0; object-position: 50% 42%; }
+.hero-bg img:first-child { left: 0; object-position: 50% 38%; }
 
-.hero-bg img:last-child {
-  right: 0;
-  object-position: 50% 55%;
-  -webkit-mask-image: linear-gradient(to left, #000 56%, rgba(0, 0, 0, 0) 100%);
-  mask-image: linear-gradient(to left, #000 56%, rgba(0, 0, 0, 0) 100%);
-}
+.hero-bg img:last-child { right: 0; object-position: 88% 52%; }
 
 /* الستارة: أغمق ورا النص، أفتح على الجناب، ودمج ناعم في نص الصورتين */
 .hero-bg::after {
@@ -107,9 +101,8 @@ h1, h2, h3 {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(20, 16, 12, 0.92) 0%, rgba(20, 16, 12, 0) 20%, rgba(20, 16, 12, 0) 78%, rgba(20, 16, 12, 0.94) 100%),
-    radial-gradient(112% 80% at 50% 48%, rgba(10, 8, 5, 0.86) 0%, rgba(10, 8, 5, 0.76) 40%, rgba(10, 8, 5, 0.34) 72%, rgba(10, 8, 5, 0.14) 100%),
-    linear-gradient(90deg, rgba(12, 9, 6, 0) 41%, rgba(12, 9, 6, 0.62) 50%, rgba(12, 9, 6, 0) 59%);
+    linear-gradient(180deg, rgba(20, 16, 12, 0.55) 0%, rgba(20, 16, 12, 0) 6%, rgba(20, 16, 12, 0) 60%, rgba(20, 16, 12, 0.7) 100%),
+    linear-gradient(90deg, rgba(12, 9, 6, 0) 40%, rgba(12, 9, 6, 0.2) 50%, rgba(12, 9, 6, 0) 60%);
 }
 
 .hero-inner {
@@ -122,6 +115,15 @@ h1, h2, h3 {
   flex-direction: column;
   align-items: center;
   text-align: center;
+}
+
+/* ستارة محلية ورا النص بس، عشان الصور تفضل واضحة */
+.hero-inner::before {
+  content: "";
+  position: absolute;
+  inset: -8% -6%;
+  z-index: -1;
+  background: radial-gradient(66% 100% at 50% 60%, rgba(8, 6, 4, 0.6) 0%, rgba(8, 6, 4, 0.52) 45%, rgba(8, 6, 4, 0.28) 80%, rgba(8, 6, 4, 0) 100%);
 }
 
 .hero-logo {
@@ -138,7 +140,7 @@ h1, h2, h3 {
   font-size: clamp(2.6rem, 12vw, 4rem);
   font-weight: 700;
   letter-spacing: 0.01em;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), 0 8px 26px rgba(0, 0, 0, 0.45);
 }
 
 .hero-tag {
@@ -148,6 +150,7 @@ h1, h2, h3 {
   font-weight: 400;
   color: rgba(255, 255, 255, 0.94);
   text-wrap: balance;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.62), 0 3px 14px rgba(0, 0, 0, 0.55);
 }
 
 .pills {
@@ -224,6 +227,7 @@ h1, h2, h3 {
   margin: 20px 0 0;
   font-size: 0.85rem;
   color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.68), 0 3px 12px rgba(0, 0, 0, 0.6);
 }
 
 /* ---------- sections ---------- */
@@ -460,15 +464,9 @@ h1, h2, h3 {
 @media (min-width: 700px) {
   body { font-size: 17px; }
 
-  /* على الشاشة الكبيرة النص في النص، فالستارة بتضيق والصور تبان أكتر على الجناب */
-  .hero-bg img { filter: brightness(1.2) saturate(1.1) contrast(1.02); }
-
-  .hero-bg::after {
-    background:
-      linear-gradient(180deg, rgba(20, 16, 12, 0.9) 0%, rgba(20, 16, 12, 0) 15%, rgba(20, 16, 12, 0) 82%, rgba(20, 16, 12, 0.92) 100%),
-      radial-gradient(60% 56% at 50% 47%, rgba(10, 8, 5, 0.88) 0%, rgba(10, 8, 5, 0.78) 48%, rgba(10, 8, 5, 0.3) 80%, rgba(10, 8, 5, 0.08) 100%),
-      linear-gradient(90deg, rgba(10, 8, 5, 0) 34%, rgba(10, 8, 5, 0.4) 50%, rgba(10, 8, 5, 0) 66%);
-  }
+  /* على الشاشة الكبيرة كل صورة بتظهر من نصها */
+  .hero-bg img:first-child { object-position: 50% 42%; }
+  .hero-bg img:last-child { object-position: 50% 55%; }
 
   .hero-inner { padding: 54px 20px 62px; }
 
