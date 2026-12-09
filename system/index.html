@@ -285,7 +285,7 @@ body.receipt #printRoot { page: receipt; }
 /* ---------- ريسيت 80 مم (طابعة حرارية) — مختصر وأسود ---------- */
 body.receipt #printRoot .inv { font-size: 12px; line-height: 1.35; }
 body.receipt #printRoot .inv-logo { display: none !important; }
-body.receipt #printRoot .inv-head { padding-bottom: 3px; gap: 0; border-bottom-width: 1.5px !important; }
+body.receipt #printRoot .inv-head { padding-top: 0 !important; padding-bottom: 3px; gap: 0; border-bottom-width: 1.5px !important; }
 body.receipt #printRoot .inv-shop h1 { font-size: 17px; line-height: 1.2; }
 body.receipt #printRoot .inv-shop p { font-size: 9.5px; line-height: 1.3; }
 body.receipt #printRoot .inv-contacts { font-size: 9.5px; flex-direction: column; gap: 0; }
@@ -296,7 +296,9 @@ body.receipt #printRoot .inv-time { display: none !important; }
 body.receipt .inv {
   display: flex; flex-direction: column;
   font-size: 12.5px; line-height: 1.5;
+  padding: 0 2mm !important;
 }
+#printRoot { margin: 0 !important; padding: 0 !important; }
 body.receipt .inv-totals { margin-top: auto; }
 body.receipt #printRoot .inv-totals { margin-top: auto !important; }
 body.receipt #printRoot .inv-tbl th { padding: 4px 2px; }
@@ -350,7 +352,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
   main { padding: 14px 12px 60px; }
 }
 </style>
-<style id="pageStyle">@page receipt { size: 80mm 150mm; margin: 1mm; }</style>
+<style id="pageStyle">@page receipt { size: 80mm 150mm; margin: 0; }</style>
 </head>
 <body>
 
@@ -1353,12 +1355,12 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
   function receiptPageHeight() {
     var root = $('printRoot');
     var prev = root.getAttribute('style');
-    root.style.cssText = 'display:block;position:absolute;left:-10000px;top:0;width:78mm;';
+    root.style.cssText = 'display:block;position:absolute;left:-10000px;top:0;width:80mm;';
     var h = root.getBoundingClientRect().height;
     if (prev === null) { root.removeAttribute('style'); } else { root.setAttribute('style', prev); }
     var mm = h * 25.4 / 96;
     if (!(mm > 40)) mm = 150;
-    return Math.min(400, Math.round(mm) + 3);
+    return Math.min(400, Math.round(mm) + 1);
   }
 
   function doPrint(mode) {
@@ -1382,7 +1384,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
   function firePrint() {
     if (printMode === 'receipt') {
       var st = $('pageStyle');
-      if (st) st.textContent = '@page receipt { size: 80mm ' + receiptPageHeight() + 'mm; margin: 1mm; }';
+      if (st) st.textContent = '@page receipt { size: 80mm ' + receiptPageHeight() + 'mm; margin: 0; }';
     }
     var oldTitle = document.title;
     document.title = 'فاتورة القمّاش';
