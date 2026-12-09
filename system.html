@@ -546,7 +546,10 @@ body.receipt #printRoot { page: receipt; }
   <div class="modal-card">
     <div class="modal-head">
       <h3 id="invTitle">الفاتورة</h3>
-      <button class="btn btn-sm x" data-close="invModal">إغلاق</button>
+      <div class="acts">
+        <button class="btn btn-sm btn-danger" id="btnDelSale">حذف الفاتورة</button>
+        <button class="btn btn-sm x" data-close="invModal">إغلاق</button>
+      </div>
     </div>
     <div class="form-grid" style="grid-template-columns:1fr 1fr">
       <div class="field">
@@ -754,7 +757,8 @@ body.receipt #printRoot { page: receipt; }
         '<td class="num strong">' + money(s.total) + '</td>' +
         '<td class="num">' + money(s.paid) + '</td>' +
         '<td class="num">' + (num(s.due) > 0 ? '<span class="badge due">' + money(s.due) + '</span>' : '<span class="badge ok">مسدد</span>') + '</td>' +
-        '<td><div class="acts"><button class="btn btn-sm" data-print="' + s.id + '">فاتورة</button></div></td>';
+        '<td><div class="acts"><button class="btn btn-sm" data-print="' + s.id + '">فاتورة</button>' +
+        '<button class="btn btn-sm btn-danger" data-del-sale="' + s.id + '">حذف</button></div></td>';
       tb.appendChild(tr);
     });
     $('recentEmpty').style.display = recent.length ? 'none' : 'block';
@@ -877,12 +881,13 @@ body.receipt #printRoot { page: receipt; }
       var tr = document.createElement('tr');
       tr.innerHTML = '<td class="strong">' + esc(c.name) + '</td>' +
         '<td class="num">' + (c.phone ? esc(c.phone) : '<span class="muted">—</span>') + '</td>' +
-        '<td class="num">' + (b > 0 ? '<span class="badge due">' + money(b) + '</span>' : '<span class="badge ok">مسدد</span>') + '</td>' +
+        '<td class="num">' + (b > 0 ? '<span class="badge due">' + money(b) + '</span>' : (b < -0.004 ? '<span class="badge ok">له ' + money(-b) + '</span>' : '<span class="badge ok">مسدد</span>')) + '</td>' +
         '<td class="num muted">' + (lm ? dateAr(lm) : '—') + '</td>' +
         '<td><div class="acts">' +
         '<button class="btn btn-sm btn-primary" data-pay="' + c.id + '">سجّل دفعة</button>' +
         '<button class="btn btn-sm" data-stmt="' + c.id + '">كشف الحساب</button>' +
         '<button class="btn btn-sm" data-edit-c="' + c.id + '">تعديل</button>' +
+        '<button class="btn btn-sm btn-danger" data-del-c="' + c.id + '">حذف</button>' +
         '</div></td>';
       tb.appendChild(tr);
     });
@@ -1173,10 +1178,12 @@ body.receipt #printRoot { page: receipt; }
       '</div>';
   }
 
+  var currentSaleId = null;
   function openInvoice(saleId) {
     var s = null;
     DB.sales.forEach(function (x) { if (x.id === saleId) s = x; });
     if (!s) return;
+    currentSaleId = saleId;
     var html = invoiceHTML(s);
     $('invPreview').innerHTML = html;
     $('printRoot').innerHTML = html;
@@ -1196,6 +1203,48 @@ body.receipt #printRoot { page: receipt; }
     applyPrintSize();
     window.print();
   });
+
+  function deleteSale(id) {
+    var s = null;
+    DB.sales.forEach(function (x) { if (x.id === id) s = x; });
+    if (!s) return;
+    var linesTxt = s.lines.map(function (l) {
+      return '• ' + l.name + (l.color ? ' ' + l.color : '') + ' — ' + fmt(l.metres) + ' متر';
+    }).join('\n');
+    var msg = 'تحذف فاتورة #' + pad4(s.no) + '؟\n\n' + linesTxt + '\n\nالإجمالي ' + money(s.total);
+    if (num(s.paid) > 0) msg += ' — مدفوع ' + money(s.paid);
+    if (num(s.due) > 0) msg += ' — على العميل ' + money(s.due);
+    msg += '\n\nالكميات هترجع للمخزون، وحساب العميل والإجماليات هتتظبط. الفاتورة مش هترجع تاني.';
+    if (!confirm(msg)) return;
+    var missing = [];
+    s.lines.forEach(function (l) {
+      var f = fabricById(l.fabricId);
+      if (f) f.metres = round2(num(f.metres) + num(l.metres));
+      else missing.push(l.name);
+    });
+    DB.sales = DB.sales.filter(function (x) { return x.id !== id; });
+    save(); renderAll();
+    closeModal('invModal');
+    toast('اتحذفت فاتورة #' + pad4(s.no) +
+      (missing.length ? ' — ' + missing.join(' و ') + ' مش في المخزون، فالأمتار مش رجعت' : ' والأمتار رجعت للمخزون'));
+  }
+  $('btnDelSale').addEventListener('click', function () { if (currentSaleId) deleteSale(currentSaleId); });
+
+  function deleteCustomer(id) {
+    var c = customerById(id);
+    if (!c) return;
+    var hasSales = DB.sales.some(function (s) { return s.customerId === id; });
+    var hasPays = DB.payments.some(function (p) { return p.customerId === id; });
+    if (hasSales || hasPays) {
+      toast('مش هينفع تحذف «' + c.name + '» — عليه فواتير أو دفعات. امسح فواتيره الأول لو كان تجربة.');
+      return;
+    }
+    if (!confirm('تحذف العميل «' + c.name + '»؟ مفيش عليه فواتير ولا دفعات.')) return;
+    DB.customers = DB.customers.filter(function (x) { return x.id !== id; });
+    if (editingCustomer === id) clearCustomerForm();
+    save(); renderAll();
+    toast('تم حذف العميل');
+  }
 
   /* ================= مودالات ================= */
   function openModal(id) { $(id).classList.add('on'); }
@@ -1221,7 +1270,7 @@ body.receipt #printRoot { page: receipt; }
     moves.sort(function (a, b) { return new Date(b.ts) - new Date(a.ts); });
 
     var html = '<div class="total-line"><span>العميل</span><span class="strong">' + esc(c.name) + (c.phone ? ' — ' + esc(c.phone) : '') + '</span></div>' +
-      '<div class="total-line big"><span>عليه دلوقتي</span><span>' + money(bal > 0 ? bal : 0) + '</span></div>';
+      '<div class="total-line big"><span>' + (bal < -0.004 ? 'له عندنا' : 'عليه دلوقتي') + '</span><span>' + money(bal > 0 ? bal : (bal < -0.004 ? -bal : 0)) + '</span></div>';
 
     if (!statementOnly) {
       html += '<div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:14px">' +
@@ -1335,6 +1384,10 @@ body.receipt #printRoot { page: receipt; }
     if (!t) return;
     var printId = t.getAttribute('data-print');
     if (printId) { openInvoice(printId); return; }
+    var delSale = t.getAttribute('data-del-sale');
+    if (delSale) { deleteSale(delSale); return; }
+    var delCust = t.getAttribute('data-del-c');
+    if (delCust) { deleteCustomer(delCust); return; }
     var editF = t.getAttribute('data-edit-f');
     if (editF) {
       var f = fabricById(editF);
