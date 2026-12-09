@@ -60,6 +60,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .top-note { margin-inline-start: auto; font-size: 12px; color: rgba(255,255,255,.6); text-align: start; max-width: 260px; }
 .net { display: flex; align-items: center; gap: 6px; background: #b45309; color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .net .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; flex: none; }
+.ver { background: transparent; border: 1px solid rgba(255,255,255,.35); color: rgba(255,255,255,.85); border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; font-family: inherit; }
+.ver:hover { background: rgba(255,255,255,.12); }
 #paidWarn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #paidWarn .btn { flex: none; }
 .install p { margin: 0; font-size: 14px; line-height: 1.7; }
@@ -157,6 +159,9 @@ input:focus, select:focus { outline: 2px solid #9bd9b4; outline-offset: 1px; bac
 .btn-sm { padding: 6px 14px; font-size: 13px; min-height: 36px; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.print-row { display: flex; gap: 10px; margin-top: 6px; }
+.print-row .btn-print { flex: 1 1 auto; font-size: 16px; font-weight: 800; min-height: 48px; }
+.print-row .btn-a4 { flex: 0 0 auto; font-size: 13px; color: var(--muted); }
 
 /* ---------- جداول ---------- */
 .tbl-wrap { overflow-x: auto; }
@@ -232,15 +237,30 @@ body.receipt .inv-totals .r.big { font-size: 13px; }
 #printRoot { display: none; }
 @page a4 { size: A4 portrait; margin: 12mm; }
 @page { size: A4; margin: 12mm; }
-@page receipt { size: 80mm 150mm; margin: 3mm; }
 #printRoot { page: a4; }
 body.receipt #printRoot { page: receipt; }
 @media print {
   html, body { background: #fff !important; }
   body > *:not(#printRoot) { display: none !important; }
   #printRoot { display: block !important; width: 100% !important; max-width: none !important; }
-  #printRoot .inv { width: 100% !important; max-width: none !important; margin: 0 !important; box-shadow: none; }
-  #printRoot .inv-tbl th { background: #f1e9dd !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* الفاتورة على الورق: أسود على أبيض بس — مفيش ألوان ولا خلفيات */
+  #printRoot, #printRoot * {
+    color: #000 !important;
+    background: #fff !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  #printRoot .inv { width: 100% !important; max-width: none !important; margin: 0 !important; }
+  #printRoot .inv-logo { filter: grayscale(1) contrast(1.5) !important; }
+  #printRoot .inv-head { border-bottom: 2px solid #000 !important; }
+  #printRoot .inv-tbl th { border: 1px solid #000 !important; font-weight: 800 !important; }
+  #printRoot .inv-tbl td { border: 1px solid #000 !important; }
+  #printRoot .inv-totals .r.big { border-top: 2px solid #000 !important; }
+  #printRoot .inv-foot { border-top: 1px dashed #000 !important; }
+  #printRoot .inv-due, #printRoot .inv-paid, #printRoot .inv-disc { font-weight: 800 !important; }
+
+  /* ---------- A4 (طابعة ورق عادي) ---------- */
   body:not(.receipt) #printRoot .inv { font-size: 16px; }
   body:not(.receipt) #printRoot .inv-logo { width: 84px; height: 84px; }
   body:not(.receipt) #printRoot .inv-shop h1 { font-size: 30px; }
@@ -255,6 +275,25 @@ body.receipt #printRoot { page: receipt; }
   body:not(.receipt) #printRoot .inv-totals .r.big { font-size: 22px; }
   body:not(.receipt) #printRoot .inv-foot { font-size: 14px; margin-top: 18px; }
 }
+
+/* ---------- الريسيت: نفس التنسيق على الشاشة (لقياس الطول) وعلى الورق ---------- */
+/* ---------- ريسيت 80 مم (طابعة حرارية) — مختصر وأسود ---------- */
+body.receipt #printRoot .inv { font-size: 12px; line-height: 1.35; }
+body.receipt #printRoot .inv-logo { display: none !important; }
+body.receipt #printRoot .inv-head { padding-bottom: 3px; gap: 0; border-bottom-width: 1.5px !important; }
+body.receipt #printRoot .inv-shop h1 { font-size: 17px; line-height: 1.2; }
+body.receipt #printRoot .inv-shop p { font-size: 9.5px; line-height: 1.3; }
+body.receipt #printRoot .inv-contacts { font-size: 9.5px; flex-direction: column; gap: 0; }
+body.receipt #printRoot .inv-meta { font-size: 11px; padding: 3px 0; gap: 0 6px; }
+body.receipt #printRoot .inv-time { display: none !important; }
+body.receipt #printRoot table.inv-tbl { font-size: 11px; margin-top: 3px; }
+body.receipt #printRoot .inv-tbl th { font-size: 10px; padding: 2px 1px; }
+body.receipt #printRoot .inv-tbl td { padding: 2px 1px; }
+body.receipt #printRoot .inv-tbl th:first-child, body.receipt #printRoot .inv-tbl td:first-child { display: none; }
+body.receipt #printRoot .inv-totals { max-width: none; margin-top: 4px; }
+body.receipt #printRoot .inv-totals .r { font-size: 11.5px; padding: 1px 0; }
+body.receipt #printRoot .inv-totals .r.big { font-size: 15px; padding-top: 3px; margin-top: 2px; }
+body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-top: 4px; }
 
 /* ---------- تاني ---------- */
 .toast {
@@ -292,6 +331,7 @@ body.receipt #printRoot { page: receipt; }
   main { padding: 14px 12px 60px; }
 }
 </style>
+<style id="pageStyle">@page receipt { size: 80mm 150mm; margin: 1mm; }</style>
 </head>
 <body>
 
@@ -304,6 +344,7 @@ body.receipt #printRoot { page: receipt; }
     </div>
     <div class="top-note">البيانات محفوظة في المتصفح على الجهاز ده بس. مفيش سيرفر ومفيش تسجيل دخول.</div>
     <div class="net" id="netBadge" hidden><span class="dot"></span>أوفلاين — شغال من غير نت</div>
+    <button class="ver" id="verBadge" type="button" title="دوس لتحديث النسخة (محتاج نت)">نسخة</button>
   </div>
 </header>
 
@@ -592,20 +633,11 @@ body.receipt #printRoot { page: receipt; }
         <button class="btn btn-sm x" data-close="invModal">إغلاق</button>
       </div>
     </div>
-    <div class="form-grid" style="grid-template-columns:1fr 1fr">
-      <div class="field">
-        <label for="printSize">مقاس الطباعة</label>
-        <select id="printSize">
-          <option value="a4">A4 — ورق عادي</option>
-          <option value="receipt">ريسيت صغير (رول 80 مم)</option>
-        </select>
-        <div class="hint" id="printSizeHint">A4 — مناسب لطابعة عادية.</div>
-      </div>
-      <div class="field">
-        <label>&nbsp;</label>
-        <button class="btn btn-primary" id="btnPrint">اطبع الفاتورة</button>
-      </div>
+    <div class="print-row">
+      <button class="btn btn-primary btn-print" id="btnPrint">اطبع الفاتورة</button>
+      <button class="btn btn-a4" id="btnPrintA4">A4</button>
     </div>
+    <div class="hint" id="printSizeHint">الطابعة الحرارية 80 مم — الفاتورة بتطلع على طول في معاينة الطباعة.</div>
     <div class="preview-box" style="margin-top:12px">
       <div id="invPreview"></div>
     </div>
@@ -1250,7 +1282,7 @@ body.receipt #printRoot { page: receipt; }
       '</div></div>' +
       '<div class="inv-meta">' +
       '<div>فاتورة رقم: <b><bdi>#' + pad4(s.no) + '</bdi></b></div>' +
-      '<div>التاريخ: <b>' + dateAr(s.ts) + ' — ' + timeAr(s.ts) + '</b></div>' +
+      '<div>التاريخ: <b>' + dateAr(s.ts) + '<span class="inv-time"> — ' + timeAr(s.ts) + '</span></b></div>' +
       '<div>العميل: <b>' + esc(custName) +
         (custPhone ? ' · <bdi>' + esc(custPhone) + '</bdi>' : '') + '</b></div>' +
       '</div>' +
@@ -1283,24 +1315,49 @@ body.receipt #printRoot { page: receipt; }
     openModal('invModal');
   }
 
-  function applyPrintSize() {
-    var size = $('printSize').value;
-    document.body.classList.toggle('receipt', size === 'receipt');
+  var printMode = 'receipt';
+  function applyPrintSize(mode) {
+    printMode = (mode === 'a4') ? 'a4' : 'receipt';
+    document.body.classList.toggle('receipt', printMode === 'receipt');
     var hint = $('printSizeHint');
     if (hint) {
-      hint.textContent = size === 'receipt'
-        ? 'الريسيت ده للطابعة الحرارية 80 مم بس — على ورق A4 هيطلع صغير. اختار A4.'
-        : 'A4 — مناسب لطابعة عادية.';
-      hint.style.color = size === 'receipt' ? '#b45309' : '';
+      hint.textContent = printMode === 'receipt'
+        ? 'الطابعة الحرارية 80 مم — الفاتورة بتطلع على طول في معاينة الطباعة.'
+        : 'A4 — ورق عادي. لو رجعت للطابعة الحرارية دوس «اطبع الفاتورة».';
+      hint.style.color = '';
     }
-    try { localStorage.setItem(KEY + '_printsize2', size); } catch (e) {}
   }
-  $('printSize').addEventListener('change', applyPrintSize);
 
-  $('btnPrint').addEventListener('click', function () {
-    applyPrintSize();
+  /* طول ورق الريسيت على قد الكلام — مفيش ورق بيتضيع */
+  function receiptPageHeight() {
+    var root = $('printRoot');
+    var prev = root.getAttribute('style');
+    root.style.cssText = 'display:block;position:absolute;left:-10000px;top:0;width:78mm;';
+    var h = root.getBoundingClientRect().height;
+    if (prev === null) { root.removeAttribute('style'); } else { root.setAttribute('style', prev); }
+    var mm = h * 25.4 / 96;
+    if (!(mm > 40)) mm = 150;
+    return Math.min(400, Math.round(mm) + 3);
+  }
+
+  function doPrint(mode) {
+    applyPrintSize(mode);
+    if (printMode === 'receipt') {
+      var st = $('pageStyle');
+      if (st) st.textContent = '@page receipt { size: 80mm ' + receiptPageHeight() + 'mm; margin: 1mm; }';
+    }
+    var oldTitle = document.title;
+    document.title = 'فاتورة القمّاش';
+    var restore = function () {
+      document.title = oldTitle;
+      window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
     window.print();
-  });
+    setTimeout(restore, 2000);
+  }
+  $('btnPrint').addEventListener('click', function () { doPrint('receipt'); });
+  $('btnPrintA4').addEventListener('click', function () { doPrint('a4'); });
 
   function deleteSale(id) {
     var s = null;
@@ -1630,12 +1687,35 @@ body.receipt #printRoot { page: receipt; }
 
   load();
   loadCart();
-  try {
-    var ps = localStorage.getItem(KEY + '_printsize2');
-    $('printSize').value = (ps === 'receipt') ? 'receipt' : 'a4';
-  } catch (e) {}
-  applyPrintSize();
-  $('appVer').textContent = 'نسخة السيستم: 9 ديسمبر 2026 — تحديث الطباعة A4';
+  applyPrintSize('receipt');
+  var APP_VER = 'v7 · 9 ديسمبر 2026، 1:15 م';
+  $('appVer').textContent = 'نسخة السيستم: ' + APP_VER;
+  $('verBadge').textContent = 'نسخة ' + APP_VER;
+  $('verBadge').addEventListener('click', function () {
+    if (!navigator.onLine) { toast('محتاج نت عشان تحدّث النسخة'); return; }
+    toast('بيحدّث النسخة…');
+    var jobs = [];
+    if (window.caches && caches.keys) {
+      jobs.push(caches.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+      }));
+    }
+    if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+      }));
+    }
+    Promise.all(jobs).then(function () { location.reload(); }).catch(function () { location.reload(); });
+  });
+  if ('serviceWorker' in navigator) {
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController || reloading) return;
+      reloading = true;
+      location.reload();
+    });
+  }
   renderAll();
   go((location.hash || '').replace('#', '') || 'home');
   window.addEventListener('hashchange', function () { go((location.hash || '').replace('#', '') || 'home'); });

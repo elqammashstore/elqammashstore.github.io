@@ -1,5 +1,5 @@
 /* سيستم القمّاش — يخلي الصفحة تفتح وتشتغل من غير نت */
-const V = 'elqammash-sys-v5';
+const V = 'elqammash-sys-v8';
 const SHELL = [
   '/system/', '/system/index.html', '/system/manifest.json',
   '/system/icon-192.png', '/system/icon-512.png', '/system/icon-maskable-512.png', '/system/apple-touch-icon.png',
@@ -32,7 +32,7 @@ self.addEventListener('fetch', function (e) {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then(function (r) {
+      fetch(new Request(req.url, { cache: 'no-store', credentials: 'same-origin' })).then(function (r) {
         const cp = r.clone();
         caches.open(V).then(function (c) { c.put('/system/index.html', cp); });
         return r;
