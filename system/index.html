@@ -117,6 +117,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 60px; }
 
 /* ---------- إحصائيات ---------- */
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 16px; }
+.stats.stats-3 { grid-template-columns: repeat(3, 1fr); }
 .stat {
   background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: var(--shadow); padding: 16px 18px;
@@ -341,11 +342,14 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
 
 @media (max-width: 900px) {
   .stats { grid-template-columns: repeat(2, 1fr); }
+  .stats.stats-3 { grid-template-columns: repeat(2, 1fr); }
   .form-grid { grid-template-columns: repeat(2, 1fr); }
   .top-note { display: none; }
 }
 @media (max-width: 560px) {
   .stats { grid-template-columns: 1fr 1fr; }
+  .stats.stats-3 { grid-template-columns: 1fr 1fr; }
+  #tblIncome .opt { display: none; }
   .form-grid { grid-template-columns: 1fr; }
   .field.wide { grid-column: span 1; }
   .stat .v { font-size: 24px; }
@@ -375,6 +379,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
     <button class="tab" role="tab" id="tab-sale" aria-controls="s-sale" aria-selected="false" data-go="sale">بيعة جديدة</button>
     <button class="tab" role="tab" id="tab-stock" aria-controls="s-stock" aria-selected="false" data-go="stock">الأقمشة والمخزون</button>
     <button class="tab" role="tab" id="tab-cust" aria-controls="s-cust" aria-selected="false" data-go="cust">العملاء والحسابات</button>
+    <button class="tab" role="tab" id="tab-income" aria-controls="s-income" aria-selected="false" data-go="income">الدخل</button>
   </div>
 </nav>
 
@@ -642,7 +647,81 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
     </div>
   </section>
 
-</main>
+  <!-- ============ الدخل ============ -->
+  <section class="screen" id="s-income" role="tabpanel" aria-labelledby="tab-income">
+    <div class="screen-head">
+      <h2>الدخل</h2>
+      <p>محسوب من الفواتير والمخزون اللي مسجل في السيستم، من غير أي إدخال جديد.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="k">بعت الشهر ده</div>
+        <div class="v"><span id="inMonthSales">0</span> <span class="u">ج.م</span></div>
+        <div class="hint" id="inMonthCount">0 فاتورة</div>
+      </div>
+      <div class="stat">
+        <div class="k">كسبان الشهر ده</div>
+        <div class="v"><span id="inMonthProfit">0</span> <span class="u">ج.م</span></div>
+        <div class="hint" id="inMonthProfitHint">بعد تكلفة القماش اللي اتباع</div>
+      </div>
+      <div class="stat">
+        <div class="k">بعت آخر 10 أيام</div>
+        <div class="v"><span id="inTenSales">0</span> <span class="u">ج.م</span></div>
+        <div class="hint" id="inTenCount">0 فاتورة</div>
+      </div>
+      <div class="stat">
+        <div class="k">كاش دخل الشهر ده</div>
+        <div class="v"><span id="inMonthCash">0</span> <span class="u">ج.م</span></div>
+        <div class="hint" id="inMonthCashHint">اللي اتدفع فعليًا: فواتير ودفعات</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>المخزون اللي عندك دلوقتي</h3>
+      <div class="stats stats-3" style="margin-top:4px">
+        <div class="stat">
+          <div class="k">فاضل في المخزن</div>
+          <div class="v"><span id="inStockMetres">0</span> <span class="u">متر</span></div>
+          <div class="hint" id="inStockFabrics">0 قماش</div>
+        </div>
+        <div class="stat">
+          <div class="k">قيمته بتكلفتك</div>
+          <div class="v"><span id="inStockCost">0</span> <span class="u">ج.م</span></div>
+          <div class="hint">الفلوس اللي دافعها فيه</div>
+        </div>
+        <div class="stat">
+          <div class="k">لو بعته كله بسعرك</div>
+          <div class="v"><span id="inStockSell">0</span> <span class="u">ج.م</span></div>
+          <div class="hint" id="inStockMargin">الكسبان لو خلص</div>
+        </div>
+      </div>
+      <div class="hint" id="inStockNote" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>فاضل عندك قد إيه من قد إيه</h3>
+      <div class="hint" id="inFlowLine" style="margin-bottom:10px"></div>
+      <div class="tbl-wrap">
+        <table class="tbl" id="tblIncome">
+          <thead><tr><th>القماش</th><th>فاضل</th><th>بعت منه</th><th class="opt">بدأت بـ</th><th class="opt">تكلفة الفاضل</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="empty" id="incomeEmpty">لسه مفيش أقمشة. زوّد أقمشتك من «الأقمشة والمخزون».</div>
+    </div>
+
+    <div class="card">
+      <h3>آخر 10 أيام</h3>
+      <div class="tbl-wrap">
+        <table class="tbl" id="tblIncomeDays">
+          <thead><tr><th>اليوم</th><th>فواتير</th><th>بعت</th><th>كسبان</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="empty" id="incomeDaysEmpty">مفيش مبيعات في آخر 10 أيام.</div>
+    </div>
+  </section>
 
 <!-- ============ مودال الفاتورة ============ -->
 <div class="modal" id="invModal" role="dialog" aria-modal="true" aria-labelledby="invTitle">
@@ -806,7 +885,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
   }
 
   /* ---------- تابات ---------- */
-  var SCREENS = ['home', 'sale', 'stock', 'cust'];
+  var SCREENS = ['home', 'sale', 'stock', 'cust', 'income'];
   function go(name) {
     if (SCREENS.indexOf(name) < 0) name = 'home';
     SCREENS.forEach(function (n) {
@@ -817,6 +896,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
     if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     window.scrollTo(0, 0);
     if (name === 'sale') refreshSaleScreen();
+    if (name === 'income') renderIncome();
   }
   document.querySelectorAll('[data-go]').forEach(function (b) {
     b.addEventListener('click', function () { go(b.getAttribute('data-go')); });
@@ -1248,7 +1328,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
       id: uid('s'),
       no: DB.nextNo,
       ts: new Date().toISOString(),
-      lines: cart.map(function (l) { return { fabricId: l.fabricId, name: l.name, color: l.color, metres: num(l.metres), price: num(l.price) }; }),
+      lines: cart.map(function (l) { return { fabricId: l.fabricId, name: l.name, color: l.color, metres: num(l.metres), price: num(l.price), cost: num((fabricById(l.fabricId) || {}).cost) }; }),
       subtotal: calc.subtotal,
       discountPct: calc.pct,
       discount: calc.disc,
@@ -1733,14 +1813,117 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
   }, 1500);
 
   /* ================= تشغيل ================= */
+  /* ================= الدخل ================= */
+  function lineCost(l) {
+    if (l && l.cost != null && num(l.cost) > 0) return num(l.cost);
+    var f = l ? fabricById(l.fabricId) : null;
+    return f ? num(f.cost) : 0;
+  }
+  function saleCost(s) {
+    return round2((s.lines || []).reduce(function (a, l) { return a + num(l.metres) * lineCost(l); }, 0));
+  }
+  function sumSince(fromTs) {
+    var list = DB.sales.filter(function (s) { return new Date(s.ts).getTime() >= fromTs; });
+    var total = 0, cost = 0;
+    list.forEach(function (s) { total += num(s.total); cost += saleCost(s); });
+    return { n: list.length, total: round2(total), cost: round2(cost), profit: round2(total - cost) };
+  }
+  function renderIncome() {
+    var now = new Date();
+    var monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    var tenStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 9).getTime();
+    var m = sumSince(monthStart);
+    var t = sumSince(tenStart);
+
+    $('inMonthSales').textContent = fmt(m.total);
+    $('inMonthCount').textContent = m.n + ' ' + cnt(m.n, 'فاتورة', 'فواتير', 'فاتورتين') + ' من أول الشهر';
+    $('inMonthProfit').textContent = fmt(m.profit);
+    $('inMonthProfitHint').textContent = 'تكلفة القماش اللي اتباع ' + money(m.cost);
+    $('inTenSales').textContent = fmt(t.total);
+    $('inTenCount').textContent = t.n + ' ' + cnt(t.n, 'فاتورة', 'فواتير', 'فاتورتين') + ' — كسبان ' + money(t.profit);
+
+    var cash = 0;
+    DB.sales.forEach(function (s) { if (new Date(s.ts).getTime() >= monthStart) cash += num(s.paid); });
+    DB.payments.forEach(function (p) { if (new Date(p.ts).getTime() >= monthStart) cash += num(p.amount); });
+    $('inMonthCash').textContent = fmt(round2(cash));
+
+    var mtrs = 0, costVal = 0, sellVal = 0, noCost = 0;
+    DB.fabrics.forEach(function (f) {
+      mtrs += num(f.metres);
+      costVal += num(f.metres) * num(f.cost);
+      sellVal += num(f.metres) * num(f.price);
+      if (num(f.cost) <= 0) noCost++;
+    });
+    $('inStockMetres').textContent = fmt(round2(mtrs));
+    $('inStockFabrics').textContent = DB.fabrics.length + ' ' + cnt(DB.fabrics.length, 'قماش', 'أقمشة');
+    $('inStockCost').textContent = fmt(round2(costVal));
+    $('inStockSell').textContent = fmt(round2(sellVal));
+    $('inStockMargin').textContent = 'كسبان لو خلص كله ' + money(round2(sellVal - costVal));
+    var notes = [];
+    if (noCost === 1) notes.push('فيه قماش من غير تكلفة مسجلة، فالكسبان أعلى من الحقيقة.');
+    else if (noCost > 1) notes.push('فيه ' + noCost + ' أقمشة من غير تكلفة مسجلة، فالكسبان أعلى من الحقيقة.');
+    notes.push('الحساب على تكلفة كل قماش اللي مسجلها في «الأقمشة والمخزون».');
+    $('inStockNote').textContent = notes.join(' ');
+
+    var soldBy = {};
+    DB.sales.forEach(function (s) {
+      (s.lines || []).forEach(function (l) { soldBy[l.fabricId] = num(soldBy[l.fabricId]) + num(l.metres); });
+    });
+    var tb = $('tblIncome').querySelector('tbody');
+    tb.innerHTML = '';
+    var leftTotal = 0, soldTotal = 0;
+    DB.fabrics.slice().sort(function (a, b) { return num(b.metres) - num(a.metres); }).forEach(function (f) {
+      var left = num(f.metres), sold = round2(num(soldBy[f.id]));
+      var started = round2(left + sold);
+      leftTotal += left; soldTotal += sold;
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(f.name) + (f.color ? ' — ' + esc(f.color) : '') + '</td>' +
+        '<td class="num">' + fmt(left) + ' م</td>' +
+        '<td class="num">' + fmt(sold) + ' م</td>' +
+        '<td class="num muted opt">' + fmt(started) + ' م</td>' +
+        '<td class="num opt">' + money(round2(left * num(f.cost))) + '</td>';
+      tb.appendChild(tr);
+    });
+    $('incomeEmpty').style.display = DB.fabrics.length ? 'none' : 'block';
+    var startedTotal = round2(leftTotal + soldTotal);
+    var pct = startedTotal > 0 ? Math.round(soldTotal / startedTotal * 100) : 0;
+    $('inFlowLine').textContent = startedTotal > 0
+      ? 'بعت ' + fmt(round2(soldTotal)) + ' متر من أصل ' + fmt(startedTotal) + ' متر دخلوا مخزنك، فاضل ' + fmt(round2(leftTotal)) + ' متر (' + pct + '% اتباع).'
+      : 'لسه مفيش أمتار مسجلة في المخزون.';
+
+    var byDay = {};
+    DB.sales.forEach(function (s) {
+      var ts = new Date(s.ts).getTime();
+      if (ts < tenStart) return;
+      var k = dayKey(s.ts);
+      if (!byDay[k]) byDay[k] = { ts: ts, n: 0, total: 0, cost: 0 };
+      byDay[k].n++;
+      byDay[k].total += num(s.total);
+      byDay[k].cost += saleCost(s);
+    });
+    var keys = Object.keys(byDay).sort(function (a, b) { return byDay[b].ts - byDay[a].ts; });
+    var dtb = $('tblIncomeDays').querySelector('tbody');
+    dtb.innerHTML = '';
+    keys.forEach(function (k) {
+      var d = byDay[k];
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + dateAr(d.ts) + '</td>' +
+        '<td class="num">' + d.n + '</td>' +
+        '<td class="num strong">' + money(round2(d.total)) + '</td>' +
+        '<td class="num">' + money(round2(d.total - d.cost)) + '</td>';
+      dtb.appendChild(tr);
+    });
+    $('incomeDaysEmpty').style.display = keys.length ? 'none' : 'block';
+  }
+
   function renderAll() {
-    renderHome(); renderStock(); renderCustomers(); refreshSaleScreen();
+    renderHome(); renderStock(); renderCustomers(); renderIncome(); refreshSaleScreen();
   }
 
   load();
   loadCart();
   applyPrintSize('receipt');
-  var APP_VER = 'v8 · 9 ديسمبر 2026، 2:20 م';
+  var APP_VER = 'v9 · 9 ديسمبر 2026، 11:25 م';
   $('appVer').textContent = 'نسخة السيستم: ' + APP_VER;
   $('verBadge').textContent = 'نسخة ' + APP_VER;
   $('verBadge').addEventListener('click', function () {
