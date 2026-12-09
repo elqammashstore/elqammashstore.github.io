@@ -778,3 +778,66 @@ h1, h2, h3 {
 
   .item-wa { min-height: 40px; font-size: 0.7rem; padding-inline: 4px; white-space: nowrap; }
 }
+
+/* ---------- video ---------- */
+
+.video-card {
+  display: grid;
+  gap: 18px;
+  align-items: center;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.video-frame {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #14100c;
+}
+
+.video-el {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #14100c;
+}
+
+.video-tag {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.video-copy { padding: 2px 6px 6px; }
+
+.video-copy h3 {
+  font-size: clamp(1.25rem, 5vw, 1.55rem);
+  font-weight: 700;
+}
+
+.video-copy p {
+  margin: 8px 0 18px;
+  color: var(--ink-soft);
+  font-size: 0.96rem;
+}
+
+@media (min-width: 700px) {
+  .video-card { grid-template-columns: 320px 1fr; gap: 26px; padding: 18px; }
+  .video-copy { padding: 0 8px; }
+}
+
