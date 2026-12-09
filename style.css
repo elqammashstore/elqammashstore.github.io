@@ -633,6 +633,13 @@ h1, h2, h3 {
   text-decoration: none;
 }
 
+/* زرار الواتساب تحت كل صورة قماش في جاليري التريكو والصوف: نفس شكل زرار كارت المعروض */
+.gallery figcaption .item-wa {
+  display: flex;
+  width: 100%;
+  margin-top: 8px;
+}
+
 @media (min-width: 700px) {
   .items { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 }
