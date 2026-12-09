@@ -170,6 +170,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
 .tbl th { font-size: 13px; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
 .tbl tbody tr:last-child td { border-bottom: 0; }
 .tbl .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tel, bdi[dir="ltr"] { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
 .tbl .acts { display: flex; gap: 6px; justify-content: flex-end; }
 .empty { color: var(--ink-soft); font-size: 14px; padding: 10px 0; }
 .callout { border-color: #bfe9cc; background: #f4fdf7; }
@@ -294,7 +295,6 @@ body.receipt #printRoot .inv-time { display: none !important; }
 /* ---------- الريسيت بالطول: طول معقول ومسافات مريحة ---------- */
 body.receipt .inv {
   display: flex; flex-direction: column;
-  min-height: 118mm;
   font-size: 12.5px; line-height: 1.5;
 }
 body.receipt .inv-totals { margin-top: auto; }
@@ -974,7 +974,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
       var lm = lastMove(c.id);
       var tr = document.createElement('tr');
       tr.innerHTML = '<td class="strong">' + esc(c.name) + '</td>' +
-        '<td class="num">' + (c.phone ? esc(c.phone) : '<span class="muted">—</span>') + '</td>' +
+        '<td class="num">' + (c.phone ? '<span class="tel">' + esc(c.phone) + '</span>' : '<span class="muted">—</span>') + '</td>' +
         '<td class="num">' + (b > 0 ? '<span class="badge due">' + money(b) + '</span>' : (b < -0.004 ? '<span class="badge ok">له ' + money(-b) + '</span>' : '<span class="badge ok">مسدد</span>')) + '</td>' +
         '<td class="num muted">' + (lm ? dateAr(lm) : '—') + '</td>' +
         '<td><div class="acts">' +
@@ -1299,10 +1299,10 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
       '<div class="inv-shop">' +
       '<h1>القمّاش للأقمشة والسواريهات</h1>' +
       '<p>مدينة العاشر من رمضان — صيدناوي، بجوار فرع اتصالات</p>' +
-      '<p class="inv-contacts"><span>تليفون المحل: 0109 874 3122</span><span>واتساب: 0101 285 5615</span></p>' +
+      '<p class="inv-contacts"><span>تليفون المحل: <bdi dir="ltr">0109 874 3122</bdi></span><span>واتساب: <bdi dir="ltr">0101 285 5615</bdi></span></p>' +
       '</div></div>' +
       '<div class="inv-meta">' +
-      '<div>فاتورة رقم: <b><bdi>#' + pad4(s.no) + '</bdi></b></div>' +
+      '<div>فاتورة رقم: <b><bdi dir="ltr">#' + pad4(s.no) + '</bdi></b></div>' +
       '<div>التاريخ: <b>' + dateAr(s.ts) + '<span class="inv-time"> — ' + timeAr(s.ts) + '</span></b></div>' +
       '<div>العميل: <b>' + esc(custName) +
         (custPhone ? ' · <bdi dir="ltr">' + esc(custPhone) + '</bdi>' : '') + '</b></div>' +
@@ -1462,7 +1462,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
     DB.payments.forEach(function (p) { if (p.customerId === cid) moves.push({ ts: p.ts, kind: 'pay', label: 'دفعة', amount: -num(p.amount) }); });
     moves.sort(function (a, b) { return new Date(b.ts) - new Date(a.ts); });
 
-    var html = '<div class="total-line"><span>العميل</span><span class="strong">' + esc(c.name) + (c.phone ? ' — ' + esc(c.phone) : '') + '</span></div>' +
+    var html = '<div class="total-line"><span>العميل</span><span class="strong">' + esc(c.name) + (c.phone ? ' — <span class="tel">' + esc(c.phone) + '</span>' : '') + '</span></div>' +
       '<div class="total-line big"><span>' + (bal < -0.004 ? 'له عندنا' : 'عليه دلوقتي') + '</span><span>' + money(bal > 0 ? bal : (bal < -0.004 ? -bal : 0)) + '</span></div>';
 
     if (!statementOnly) {
