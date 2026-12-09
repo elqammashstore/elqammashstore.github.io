@@ -1,5 +1,5 @@
 /* سيستم القمّاش — يخلي الصفحة تفتح وتشتغل من غير نت */
-const V = 'elqammash-sys-v3';
+const V = 'elqammash-sys-v5';
 const SHELL = [
   '/system/', '/system/index.html', '/system/manifest.json',
   '/system/icon-192.png', '/system/icon-512.png', '/system/icon-maskable-512.png', '/system/apple-touch-icon.png',

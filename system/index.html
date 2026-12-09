@@ -231,15 +231,29 @@ body.receipt .inv-totals .r.big { font-size: 13px; }
 /* ---------- الطباعة ---------- */
 #printRoot { display: none; }
 @page a4 { size: A4 portrait; margin: 12mm; }
+@page { size: A4; margin: 12mm; }
 @page receipt { size: 80mm 150mm; margin: 3mm; }
 #printRoot { page: a4; }
 body.receipt #printRoot { page: receipt; }
 @media print {
   html, body { background: #fff !important; }
   body > *:not(#printRoot) { display: none !important; }
-  #printRoot { display: block !important; }
-  .inv { box-shadow: none; }
-  .inv-tbl th { background: #f1e9dd !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #printRoot { display: block !important; width: 100% !important; max-width: none !important; }
+  #printRoot .inv { width: 100% !important; max-width: none !important; margin: 0 !important; box-shadow: none; }
+  #printRoot .inv-tbl th { background: #f1e9dd !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body:not(.receipt) #printRoot .inv { font-size: 16px; }
+  body:not(.receipt) #printRoot .inv-logo { width: 84px; height: 84px; }
+  body:not(.receipt) #printRoot .inv-shop h1 { font-size: 30px; }
+  body:not(.receipt) #printRoot .inv-shop p { font-size: 14px; }
+  body:not(.receipt) #printRoot .inv-contacts { font-size: 14px; }
+  body:not(.receipt) #printRoot .inv-meta { font-size: 15px; padding: 14px 0; }
+  body:not(.receipt) #printRoot table.inv-tbl { font-size: 15px; margin-top: 10px; }
+  body:not(.receipt) #printRoot .inv-tbl th { font-size: 14px; padding: 10px 8px; }
+  body:not(.receipt) #printRoot .inv-tbl td { padding: 10px 8px; }
+  body:not(.receipt) #printRoot .inv-totals { max-width: 380px; margin-top: 14px; }
+  body:not(.receipt) #printRoot .inv-totals .r { font-size: 15px; padding: 6px 0; }
+  body:not(.receipt) #printRoot .inv-totals .r.big { font-size: 22px; }
+  body:not(.receipt) #printRoot .inv-foot { font-size: 14px; margin-top: 18px; }
 }
 
 /* ---------- تاني ---------- */
@@ -380,6 +394,7 @@ body.receipt #printRoot { page: receipt; }
         <button class="btn" id="btnCsv">تنزيل المبيعات (Excel/CSV)</button>
       </div>
       <div class="hint" id="backupInfo" style="margin-top:10px"></div>
+      <div class="hint" id="appVer" style="margin-top:6px"></div>
     </div>
   </section>
 
@@ -581,9 +596,10 @@ body.receipt #printRoot { page: receipt; }
       <div class="field">
         <label for="printSize">مقاس الطباعة</label>
         <select id="printSize">
-          <option value="a4">A4 — فاتورة عادية</option>
+          <option value="a4">A4 — ورق عادي</option>
           <option value="receipt">ريسيت صغير (رول 80 مم)</option>
         </select>
+        <div class="hint" id="printSizeHint">A4 — مناسب لطابعة عادية.</div>
       </div>
       <div class="field">
         <label>&nbsp;</label>
@@ -1270,7 +1286,14 @@ body.receipt #printRoot { page: receipt; }
   function applyPrintSize() {
     var size = $('printSize').value;
     document.body.classList.toggle('receipt', size === 'receipt');
-    try { localStorage.setItem(KEY + '_printsize', size); } catch (e) {}
+    var hint = $('printSizeHint');
+    if (hint) {
+      hint.textContent = size === 'receipt'
+        ? 'الريسيت ده للطابعة الحرارية 80 مم بس — على ورق A4 هيطلع صغير. اختار A4.'
+        : 'A4 — مناسب لطابعة عادية.';
+      hint.style.color = size === 'receipt' ? '#b45309' : '';
+    }
+    try { localStorage.setItem(KEY + '_printsize2', size); } catch (e) {}
   }
   $('printSize').addEventListener('change', applyPrintSize);
 
@@ -1608,10 +1631,11 @@ body.receipt #printRoot { page: receipt; }
   load();
   loadCart();
   try {
-    var ps = localStorage.getItem(KEY + '_printsize');
-    if (ps === 'receipt' || ps === 'a4') $('printSize').value = ps;
+    var ps = localStorage.getItem(KEY + '_printsize2');
+    $('printSize').value = (ps === 'receipt') ? 'receipt' : 'a4';
   } catch (e) {}
   applyPrintSize();
+  $('appVer').textContent = 'نسخة السيستم: 9 ديسمبر 2026 — تحديث الطباعة A4';
   renderAll();
   go((location.hash || '').replace('#', '') || 'home');
   window.addEventListener('hashchange', function () { go((location.hash || '').replace('#', '') || 'home'); });
