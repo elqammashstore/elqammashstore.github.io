@@ -8,6 +8,12 @@
 <meta name="theme-color" content="#faf6f0">
 <title>سيستم القمّاش — مبيعات ومخزون وحسابات</title>
 <link rel="icon" href="/img/logo.png" type="image/png">
+<link rel="manifest" href="/system/manifest.json">
+<meta name="theme-color" content="#14100c">
+<link rel="apple-touch-icon" href="/system/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="القمّاش">
 <link rel="stylesheet" href="/fonts.css">
 <style>
 :root {
@@ -54,6 +60,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .top-note { margin-inline-start: auto; font-size: 12px; color: rgba(255,255,255,.6); text-align: start; max-width: 260px; }
 .net { display: flex; align-items: center; gap: 6px; background: #b45309; color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .net .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; flex: none; }
+.install p { margin: 0; font-size: 14px; line-height: 1.7; }
+.install .acts { margin-top: 10px; }
 
 /* ---------- التابات ---------- */
 .tabs {
@@ -304,6 +312,15 @@ body.receipt #printRoot { page: receipt; }
     <div class="card callout" id="startCard" hidden>
       <h3>ابدأ من هنا</h3>
       <p>1) زوّد أقمشتك من «الأقمشة والمخزون»: الاسم واللون وسعر المتر والأمتار. 2) بعد كده كل بيعة من «بيعة جديدة» واطبع الفاتورة على طول.</p>
+    </div>
+
+    <div class="card callout install" id="installCard" hidden>
+      <h3>ثبّت السيستم على الجهاز</h3>
+      <p id="installText">دوس «ثبّت دلوقتي» — هيبقى ليه أيقونة على الديسكتوب، ويفتح في نافذة لوحده، ويشتغل من غير نت.</p>
+      <div class="acts">
+        <button class="btn btn-primary" id="btnInstall" hidden>ثبّت دلوقتي</button>
+        <button class="btn" id="btnInstallClose">مش دلوقتي</button>
+      </div>
     </div>
 
     <div class="stats">
@@ -1488,6 +1505,45 @@ body.receipt #printRoot { page: receipt; }
       navigator.serviceWorker.addEventListener('controllerchange', ready);
     }).catch(function () {});
   }
+
+  /* ================= تثبيت على الجهاز ================= */
+  var deferredPrompt = null;
+  function standaloneMode() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  }
+  function showInstallCard() {
+    if (standaloneMode()) return;
+    try { if (localStorage.getItem('elqammash_install_dismissed') === '1') return; } catch (e) {}
+    $('installCard').hidden = false;
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    $('btnInstall').hidden = false;
+    $('installText').textContent = 'دوس «ثبّت دلوقتي» — هيبقى ليه أيقونة على الديسكتوب، ويفتح في نافذة لوحده، ويشتغل من غير نت.';
+    showInstallCard();
+  });
+  $('btnInstall').addEventListener('click', function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function () {
+      deferredPrompt = null;
+      $('btnInstall').hidden = true;
+    });
+  });
+  $('btnInstallClose').addEventListener('click', function () {
+    $('installCard').hidden = true;
+    try { localStorage.setItem('elqammash_install_dismissed', '1'); } catch (e) {}
+  });
+  window.addEventListener('appinstalled', function () {
+    $('installCard').hidden = true;
+    toast('تم تثبيت السيستم — هتلاقيه أيقونة على الديسكتوب');
+  });
+  setTimeout(function () {
+    if (standaloneMode() || deferredPrompt) return;
+    $('installText').textContent = 'من قائمة المتصفح (⋮) فوق على اليمين اختار «تثبيت» أو «تثبيت التطبيق» — هيبقى ليه أيقونة على الديسكتوب ويفتح في نافذة لوحده ويشتغل من غير نت.';
+    showInstallCard();
+  }, 1500);
 
   /* ================= تشغيل ================= */
   function renderAll() {
