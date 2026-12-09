@@ -208,7 +208,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
 .inv-shop p { margin: 0; font-size: 12px; color: #5f574e; }
 .inv-contacts { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .inv-contacts span { white-space: nowrap; }
+.inv-logo-bw { display: none; }
 body.receipt .inv-contacts { flex-direction: column; gap: 0; }
+body.receipt .inv-head { flex-direction: column; align-items: center; text-align: center; }
+body.receipt .inv-logo { display: none !important; }
+body.receipt .inv-logo-bw { display: block !important; width: 30mm; height: auto; margin: 0 auto 3px; }
 .inv-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; padding: 10px 0; }
 .inv-meta b { font-weight: 800; }
 table.inv-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
@@ -676,6 +680,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
     return r.toLocaleString('en-US', { maximumFractionDigits: 2 });
   }
   function money(n) { return fmt(n) + ' ج.م'; }
+  function moneyH(n) { return '<bdi dir="ltr" class="num">' + money(n) + '</bdi>'; }
   function cnt(n, one, few, two) { if (n === 2 && two) return two; return n === 1 ? one : (n >= 3 && n <= 10 ? few : one); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -1275,6 +1280,7 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
     return '<div class="inv">' +
       '<div class="inv-head">' +
       '<img class="inv-logo" src="/img/logo.png" alt="">' +
+      '<img class="inv-logo-bw" src="/img/logo-bw.png" alt="">' +
       '<div class="inv-shop">' +
       '<h1>القمّاش للأقمشة والسواريهات</h1>' +
       '<p>مدينة العاشر من رمضان — صيدناوي، بجوار فرع اتصالات</p>' +
@@ -1284,18 +1290,18 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
       '<div>فاتورة رقم: <b><bdi>#' + pad4(s.no) + '</bdi></b></div>' +
       '<div>التاريخ: <b>' + dateAr(s.ts) + '<span class="inv-time"> — ' + timeAr(s.ts) + '</span></b></div>' +
       '<div>العميل: <b>' + esc(custName) +
-        (custPhone ? ' · <bdi>' + esc(custPhone) + '</bdi>' : '') + '</b></div>' +
+        (custPhone ? ' · <bdi dir="ltr">' + esc(custPhone) + '</bdi>' : '') + '</b></div>' +
       '</div>' +
       '<table class="inv-tbl"><thead><tr><th>#</th><th>القماش</th><th>اللون</th><th>أمتار</th><th>سعر المتر</th><th>الإجمالي</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table>' +
       '<div class="inv-totals">' +
       (num(s.discount) > 0
-        ? '<div class="r"><span>الإجمالي قبل الخصم</span><span>' + money(s.subtotal != null ? s.subtotal : num(s.total) + num(s.discount)) + '</span></div>' +
-          '<div class="r"><span>الخصم (' + fmt(s.discountPct) + '%)</span><span class="inv-disc">' + money(s.discount) + '</span></div>'
+        ? '<div class="r"><span>الإجمالي قبل الخصم</span><span>' + moneyH(s.subtotal != null ? s.subtotal : num(s.total) + num(s.discount)) + '</span></div>' +
+          '<div class="r"><span>الخصم (' + fmt(s.discountPct) + '%)</span><span class="inv-disc">' + moneyH(s.discount) + '</span></div>'
         : '') +
-      '<div class="r big"><span>الإجمالي</span><span>' + money(s.total) + '</span></div>' +
-      '<div class="r"><span>المدفوع</span><span class="inv-paid">' + money(s.paid) + '</span></div>' +
-      '<div class="r"><span>الباقي</span><span class="' + (num(s.due) > 0 ? 'inv-due' : 'inv-paid') + '">' + money(s.due) + '</span></div>' +
+      '<div class="r big"><span>الإجمالي</span><span>' + moneyH(s.total) + '</span></div>' +
+      '<div class="r"><span>المدفوع</span><span class="inv-paid">' + moneyH(s.paid) + '</span></div>' +
+      '<div class="r"><span>الباقي</span><span class="' + (num(s.due) > 0 ? 'inv-due' : 'inv-paid') + '">' + moneyH(s.due) + '</span></div>' +
       '</div>' +
       '<div class="inv-foot">شكرًا لتعاملكم مع القمّاش</div>' +
       '</div>';
@@ -1342,6 +1348,23 @@ body.receipt #printRoot .inv-foot { font-size: 10px; padding-top: 3px; margin-to
 
   function doPrint(mode) {
     applyPrintSize(mode);
+    var img = $('printRoot').querySelector('img.inv-logo-bw');
+    if (printMode === 'receipt' && img && !img.complete) {
+      var done = false;
+      var go = function () {
+        if (done) { return; }
+        done = true;
+        setTimeout(function () { firePrint(); }, 30);
+      };
+      img.addEventListener('load', go);
+      img.addEventListener('error', go);
+      setTimeout(go, 1500);
+      return;
+    }
+    firePrint();
+  }
+
+  function firePrint() {
     if (printMode === 'receipt') {
       var st = $('pageStyle');
       if (st) st.textContent = '@page receipt { size: 80mm ' + receiptPageHeight() + 'mm; margin: 1mm; }';

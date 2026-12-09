@@ -1,8 +1,8 @@
 /* سيستم القمّاش — يخلي الصفحة تفتح وتشتغل من غير نت */
-const V = 'elqammash-sys-v8';
+const V = 'elqammash-sys-v9';
 const SHELL = [
   '/system/', '/system/index.html', '/system/manifest.json',
-  '/system/icon-192.png', '/system/icon-512.png', '/system/icon-maskable-512.png', '/system/apple-touch-icon.png',
+  '/img/logo-bw.png', '/system/icon-192.png', '/system/icon-512.png', '/system/icon-maskable-512.png', '/system/apple-touch-icon.png',
   '/fonts.css', '/img/logo.png',
   '/fonts/almarai-400-ar.woff2', '/fonts/almarai-400-lt.woff2',
   '/fonts/almarai-700-ar.woff2', '/fonts/almarai-700-lt.woff2',
