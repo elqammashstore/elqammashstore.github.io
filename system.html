@@ -189,6 +189,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
 .inv-logo { width: 64px; height: 64px; flex: none; }
 .inv-shop h1 { font-family: "Amiri", "Almarai", serif; font-size: 22px; margin: 0; }
 .inv-shop p { margin: 0; font-size: 12px; color: #5f574e; }
+.inv-contacts { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.inv-contacts span { white-space: nowrap; }
+body.receipt .inv-contacts { flex-direction: column; gap: 0; }
 .inv-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; padding: 10px 0; }
 .inv-meta b { font-weight: 800; }
 table.inv-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
@@ -238,7 +241,9 @@ body.receipt #printRoot { page: receipt; }
 .backup { display: flex; gap: 10px; flex-wrap: wrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--cream); }
-.seg label { padding: 8px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.seg label { padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.disc-amt { color: var(--red); font-weight: 800; }
+.inv-disc { color: #d02b2b; font-weight: 800; }
 .seg input { position: absolute; opacity: 0; }
 .seg input:checked + span { color: #fff; }
 .seg label:has(input:checked) { background: var(--dark); color: #fff; }
@@ -387,13 +392,13 @@ body.receipt #printRoot { page: receipt; }
         </table>
       </div>
       <div class="empty" id="cartEmpty">مفيش حاجة في البيعة لسه.</div>
-      <div class="total-line big"><span>الإجمالي</span><span id="cartTotal">0 ج.م</span></div>
+      <div class="total-line big"><span>إجمالي الأقمشة</span><span id="cartTotal">0 ج.م</span></div>
     </div>
 
     <div class="card">
       <h3>2) العميل والدفع</h3>
-      <div class="form-grid">
-        <div class="field wide">
+      <div class="form-grid" style="grid-template-columns:1.4fr 1.6fr 0.7fr 1fr">
+        <div class="field">
           <label for="saleCustomer">اسم العميل (اختياري)</label>
           <input type="text" id="saleCustomer" list="custList" placeholder="اكتب اسم العميل أو سيبه فاضي">
           <datalist id="custList"></datalist>
@@ -406,11 +411,17 @@ body.receipt #printRoot { page: receipt; }
           </div>
         </div>
         <div class="field">
+          <label for="saleDisc">خصم %</label>
+          <input type="number" id="saleDisc" inputmode="decimal" min="0" max="100" step="1" value="0">
+        </div>
+        <div class="field">
           <label for="salePaid">المدفوع</label>
           <input type="number" id="salePaid" inputmode="decimal" min="0" step="1" value="0">
         </div>
       </div>
-      <div class="total-line"><span>الإجمالي</span><span class="strong" id="sumTotal">0 ج.م</span></div>
+      <div class="total-line"><span>الإجمالي قبل الخصم</span><span class="strong" id="sumSubtotal">0 ج.م</span></div>
+      <div class="total-line"><span>الخصم <span id="sumDiscLabel">(0%)</span></span><span class="strong" id="sumDisc">0 ج.م</span></div>
+      <div class="total-line big"><span>الإجمالي بعد الخصم</span><span id="sumTotal">0 ج.م</span></div>
       <div class="total-line"><span>المدفوع</span><span class="strong" id="sumPaid">0 ج.م</span></div>
       <div class="total-line"><span>الباقي على العميل</span><span class="strong" id="sumDue">0 ج.م</span></div>
       <div class="err" id="saveErr"></div>
@@ -920,25 +931,43 @@ body.receipt #printRoot { page: receipt; }
     var total = cartTotal();
     $('cartTotal').textContent = money(total);
     var mode = document.querySelector('input[name="payMode"]:checked').value;
-    if (mode === 'cash') $('salePaid').value = total ? total : '';
+    var c = saleCalc();
+    if (mode === 'cash') $('salePaid').value = c.total ? c.total : '';
     updateSaleSums();
   }
 
+  function round2(n) { return Math.round(n * 100) / 100; }
   function cartTotal() {
-    return Math.round(cart.reduce(function (a, l) { return a + num(l.metres) * num(l.price); }, 0) * 100) / 100;
+    return round2(cart.reduce(function (a, l) { return a + num(l.metres) * num(l.price); }, 0));
+  }
+  function saleCalc() {
+    var subtotal = cartTotal();
+    var pct = num($('saleDisc').value);
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    var disc = round2(subtotal * pct / 100);
+    return { subtotal: subtotal, pct: pct, disc: disc, total: round2(subtotal - disc) };
   }
   function updateSaleSums() {
-    var total = cartTotal();
+    var c = saleCalc();
     var paid = num($('salePaid').value);
-    var due = Math.round((total - paid) * 100) / 100;
-    $('sumTotal').textContent = money(total);
+    var due = round2(c.total - paid);
+    $('sumSubtotal').textContent = money(c.subtotal);
+    $('sumDiscLabel').textContent = '(' + fmt(c.pct) + '%)';
+    $('sumDisc').innerHTML = c.disc > 0 ? '<span class="disc-amt">' + money(c.disc) + '</span>' : money(0);
+    $('sumTotal').textContent = money(c.total);
     $('sumPaid').textContent = money(paid);
     $('sumDue').textContent = money(due > 0 ? due : 0);
   }
   $('salePaid').addEventListener('input', updateSaleSums);
+  $('saleDisc').addEventListener('input', function () {
+    var mode = document.querySelector('input[name="payMode"]:checked').value;
+    if (mode === 'cash') $('salePaid').value = saleCalc().total || '';
+    updateSaleSums();
+  });
   document.querySelectorAll('input[name="payMode"]').forEach(function (r) {
     r.addEventListener('change', function () {
-      if (r.value === 'cash' && r.checked) $('salePaid').value = cartTotal() || '';
+      if (r.value === 'cash' && r.checked) $('salePaid').value = saleCalc().total || '';
       if (r.value === 'credit' && r.checked) $('salePaid').value = 0;
       updateSaleSums();
     });
@@ -946,11 +975,12 @@ body.receipt #printRoot { page: receipt; }
 
   function saveSale(andPrint) {
     if (!cart.length) { $('saveErr').textContent = 'البيعة فاضية — زوّد قماش الأول.'; return; }
-    var total = cartTotal();
+    var calc = saleCalc();
+    var total = calc.total;
     var paid = num($('salePaid').value);
     if (paid < 0) paid = 0;
     if (paid > total) { $('saveErr').textContent = 'المدفوع أكبر من الإجمالي. اتأكد من الرقم.'; return; }
-    var due = Math.round((total - paid) * 100) / 100;
+    var due = round2(total - paid);
     var custName = $('saleCustomer').value.trim();
     if (due > 0 && !custName) {
       $('saveErr').textContent = 'البيعة فيها باقي ' + money(due) + ' — اكتب اسم العميل عشان يتحسب على حسابه.';
@@ -981,6 +1011,9 @@ body.receipt #printRoot { page: receipt; }
       no: DB.nextNo,
       ts: new Date().toISOString(),
       lines: cart.map(function (l) { return { fabricId: l.fabricId, name: l.name, color: l.color, metres: num(l.metres), price: num(l.price) }; }),
+      subtotal: calc.subtotal,
+      discountPct: calc.pct,
+      discount: calc.disc,
       total: total,
       paid: paid,
       due: due,
@@ -1000,6 +1033,7 @@ body.receipt #printRoot { page: receipt; }
     $('saleCustomer').value = '';
     document.querySelector('input[name="payMode"][value="cash"]').checked = true;
     $('salePaid').value = '';
+    $('saleDisc').value = 0;
     renderAll();
     toast('تم حفظ الفاتورة #' + pad4(sale.no));
     if (andPrint) openInvoice(sale.id);
@@ -1020,7 +1054,7 @@ body.receipt #printRoot { page: receipt; }
       '<div class="inv-shop">' +
       '<h1>القمّاش للأقمشة والسواريهات</h1>' +
       '<p>مدينة العاشر من رمضان — صيدناوي، بجوار فرع اتصالات</p>' +
-      '<p>0109 874 3122</p>' +
+      '<p class="inv-contacts"><span>تليفون المحل: 0109 874 3122</span><span>واتساب: 0101 285 5615</span></p>' +
       '</div></div>' +
       '<div class="inv-meta">' +
       '<div>فاتورة رقم: <b><bdi>#' + pad4(s.no) + '</bdi></b></div>' +
@@ -1030,9 +1064,13 @@ body.receipt #printRoot { page: receipt; }
       '<table class="inv-tbl"><thead><tr><th>#</th><th>القماش</th><th>اللون</th><th>أمتار</th><th>سعر المتر</th><th>الإجمالي</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table>' +
       '<div class="inv-totals">' +
-      '<div class="r"><span>الإجمالي</span><span><b>' + money(s.total) + '</b></span></div>' +
+      (num(s.discount) > 0
+        ? '<div class="r"><span>الإجمالي قبل الخصم</span><span>' + money(s.subtotal != null ? s.subtotal : num(s.total) + num(s.discount)) + '</span></div>' +
+          '<div class="r"><span>الخصم (' + fmt(s.discountPct) + '%)</span><span class="inv-disc">' + money(s.discount) + '</span></div>'
+        : '') +
+      '<div class="r big"><span>الإجمالي</span><span>' + money(s.total) + '</span></div>' +
       '<div class="r"><span>المدفوع</span><span class="inv-paid">' + money(s.paid) + '</span></div>' +
-      '<div class="r big"><span>الباقي</span><span class="' + (num(s.due) > 0 ? 'inv-due' : 'inv-paid') + '">' + money(s.due) + '</span></div>' +
+      '<div class="r"><span>الباقي</span><span class="' + (num(s.due) > 0 ? 'inv-due' : 'inv-paid') + '">' + money(s.due) + '</span></div>' +
       '</div>' +
       '<div class="inv-foot">شكرًا لتعاملكم مع القمّاش</div>' +
       '</div>';
@@ -1176,12 +1214,13 @@ body.receipt #printRoot { page: receipt; }
   });
 
   $('btnCsv').addEventListener('click', function () {
-    var head = ['رقم الفاتورة', 'التاريخ', 'الوقت', 'العميل', 'الأقمشة', 'إجمالي الأمتار', 'الإجمالي', 'المدفوع', 'الباقي'];
+    var head = ['رقم الفاتورة', 'التاريخ', 'الوقت', 'العميل', 'الأقمشة', 'إجمالي الأمتار', 'الإجمالي قبل الخصم', 'الخصم %', 'مبلغ الخصم', 'الإجمالي', 'المدفوع', 'الباقي'];
     var rows = [head.join(',')];
     DB.sales.slice().sort(function (a, b) { return new Date(a.ts) - new Date(b.ts); }).forEach(function (s) {
       var fabrics = s.lines.map(function (l) { return l.name + (l.color ? ' ' + l.color : '') + ' (' + fmt(l.metres) + 'م)'; }).join(' + ');
       var mtrs = s.lines.reduce(function (a, l) { return a + num(l.metres); }, 0);
-      var cells = [pad4(s.no), dayKey(s.ts), timeAr(s.ts), s.customerName || 'عميل نقدي', fabrics, fmt(mtrs), fmt(s.total), fmt(s.paid), fmt(s.due)];
+      var sub = s.subtotal != null ? num(s.subtotal) : round2(num(s.total) + num(s.discount));
+      var cells = [pad4(s.no), dayKey(s.ts), timeAr(s.ts), s.customerName || 'عميل نقدي', fabrics, fmt(mtrs), fmt(sub), fmt(num(s.discountPct)), fmt(num(s.discount)), fmt(s.total), fmt(s.paid), fmt(s.due)];
       rows.push(cells.map(function (c) {
         var t = String(c == null ? '' : c);
         return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
