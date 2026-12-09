@@ -551,6 +551,12 @@ h1, h2, h3 {
   text-decoration: line-through;
 }
 
+#wool .gallery figcaption .offer-chip {
+  margin-inline-start: 4px;
+  padding: 1px 7px;
+  font-size: 0.62rem;
+}
+
 .item-note {
   margin: 0;
   font-size: 0.85rem;

@@ -3,8 +3,39 @@
 
   var OFFER = window.OFFER || {};
   var offerOld = Number(OFFER.oldPrice) || 0;
-  var offerEnd = OFFER.endsAt ? Date.parse(OFFER.endsAt) : NaN;
-  var offerActive = isFinite(offerEnd) && offerEnd > Date.now() && offerOld > 0;
+  var offerActive = offerOld > 0 && OFFER.enabled !== false;
+
+  // العرض بيتجدد كل يوم الساعة 7:40 بتوقيت القاهرة: مفيش لحظة بيخلص فيها، العدّاد بيرجع يبدأ
+  // من جديد في نفس اللحظة اللي بيوصل فيها صفر.
+  var RESET = String(OFFER.renewsDailyAt || '19:40').split(':');
+  var RESET_H = parseInt(RESET[0], 10) || 19;
+  var RESET_M = parseInt(RESET[1], 10) || 40;
+
+  // فرق توقيت القاهرة عن UTC في اللحظة دي (بيتغير مع التوقيت الصيفي)
+  function cairoOffset(ms) {
+    var fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: OFFER.timezone || 'Africa/Cairo', hour12: false,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    var p = {};
+    fmt.formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+    var asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+    return asUTC - ms;
+  }
+
+  // اللحظة الجاية اللي ساعة القاهرة فيها 7:40
+  function nextReset() {
+    var now = Date.now();
+    var off = cairoOffset(now);
+    var wall = new Date(now + off); // لو اتقرت بـUTC بتدي ساعة القاهرة
+    var target = Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate(), RESET_H, RESET_M, 0);
+    if (target <= wall.getTime()) target += 86400000;
+    var end = target - off;
+    var off2 = cairoOffset(end); // تصحيح لو التوقيت الصيفي اتغيّر في النص
+    if (off2 !== off) end = target - off2;
+    return end;
+  }
   var grid = document.getElementById('items-grid');
   var section = document.getElementById('catalogue');
   if (!grid || !section) return;
@@ -170,12 +201,8 @@
     var timer = null;
     function pad(n) { return (n < 10 ? '0' : '') + n; }
     function tick() {
-      var left = offerEnd - Date.now();
-      if (left <= 0) {
-        if (timer) clearInterval(timer);
-        endOffer();
-        return;
-      }
+      // nextReset بترجع دايماً لحظة في المستقبل، فالعدّاد بيلفّ من جديد بدل ما يخلص
+      var left = Math.max(0, nextReset() - Date.now());
       var mins = Math.floor(left / 60000);
       hEl.textContent = pad(Math.floor(mins / 60));
       mEl.textContent = pad(mins % 60);
