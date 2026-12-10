@@ -18,6 +18,12 @@ window.OFFER = {
 };
 
 window.ITEMS = [
+  /* سويد شامواه منقوش — 180 ج.م/متر */
+  { id: "ribbed-bunni-cream", name: "بني × كريمي", type: "سويد شامواه منقوش", price: 180, unit: "متر", note: "", photo: "img/items/ribbed-01-bunni-cream.jpg", photoRatio: "4/5" },
+  { id: "ribbed-azraq-cream", name: "أزرق × كريمي", type: "سويد شامواه منقوش", price: 180, unit: "متر", note: "", photo: "img/items/ribbed-02-azraq-cream.jpg", photoRatio: "4/5" },
+  { id: "ribbed-azraq-nebiti", name: "أزرق × نبيتي", type: "سويد شامواه منقوش", price: 180, unit: "متر", note: "", photo: "img/items/ribbed-04-azraq-nebiti.jpg", photoRatio: "4/5" },
+  { id: "ribbed-azraq-ramadi", name: "أزرق × رمادي", type: "سويد شامواه منقوش", price: 180, unit: "متر", note: "", photo: "img/items/ribbed-05-azraq-ramadi.jpg", photoRatio: "4/5" },
+  { id: "ribbed-bunni-zahabi", name: "بني × ذهبي", type: "سويد شامواه منقوش", price: 180, unit: "متر", note: "", photo: "img/items/ribbed-06-bunni-zahabi.jpg", photoRatio: "4/5" },
   { id: "soof-azraq-cream",  name: "أزرق × كريمي",  type: "صوف مكتكت كاروه", price: 220, unit: "متر", note: "", photo: "img/items/soof-azraq-cream.jpg" },
   { id: "soof-bunni-cream",  name: "بني × كريمي",   type: "صوف مكتكت كاروه", price: 220, unit: "متر", note: "", photo: "img/items/soof-bunni-cream.jpg" },
   { id: "soof-aswad-cream",  name: "أسود × كريمي",  type: "صوف مكتكت كاروه", price: 220, unit: "متر", note: "", photo: "img/items/soof-aswad-cream.jpg" },
