@@ -18,6 +18,19 @@ window.OFFER = {
 };
 
 window.ITEMS = [
+  /* كوريشه صوف — 150 بدل 180 ج.م/متر */
+  { id: "koreisha-01-akhdar-fateh", name: "أخضر فاتح", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/13-koreisha-01-akhdar-fateh.jpg" },
+  { id: "koreisha-02-foshia", name: "فوشيا", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/14-koreisha-02-foshia.jpg" },
+  { id: "koreisha-03-kohli", name: "كحلي", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/15-koreisha-03-kohli.jpg" },
+  { id: "koreisha-04-bortoqali", name: "برتقالي", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/16-koreisha-04-bortoqali.jpg" },
+  { id: "koreisha-05-ramadi-mozaraq", name: "رمادي مزرق", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/17-koreisha-05-ramadi-mozaraq.jpg" },
+  { id: "koreisha-06-abyad", name: "أبيض", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/18-koreisha-06-abyad.jpg" },
+  { id: "koreisha-07-turkwaz", name: "تركواز", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/19-koreisha-07-turkwaz.jpg" },
+  { id: "koreisha-08-akhdar-bahet", name: "أخضر باهت", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/20-koreisha-08-akhdar-bahet.jpg" },
+  { id: "koreisha-09-ramadi-fateh", name: "رمادي فاتح", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/21-koreisha-09-ramadi-fateh.jpg" },
+  { id: "koreisha-10-beige", name: "بيج", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/22-koreisha-10-beige.jpg" },
+  { id: "koreisha-11-off-white", name: "أوف وايت", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/23-koreisha-11-off-white.jpg" },
+  { id: "koreisha-12-move", name: "موف", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/24-koreisha-12-move.jpg" },
   /* سويد شامواه منقوش — 180 ج.م/متر */
   { id: "ribbed-bunni-cream", name: "بني × كريمي", type: "سويد شامواه منقوش", price: 180, unit: "متر", note: "", photo: "img/items/ribbed-01-bunni-cream.jpg", photoRatio: "4/5" },
   { id: "ribbed-azraq-cream", name: "أزرق × كريمي", type: "سويد شامواه منقوش", price: 180, unit: "متر", note: "", photo: "img/items/ribbed-02-azraq-cream.jpg", photoRatio: "4/5" },
