@@ -2293,8 +2293,9 @@ init();
 
 /* ============================================================
    المزامنة بين الكمبيوتر والموبايل (Firebase Firestore)
-   الجهاز هو المصدر الأساسي: الحفظ بيحصل على الجهاز فورًا،
-   والتغييرات بتستنى النت وتروح لوحدها أول ما يرجع.
+   قاعدة الأمان: المزامنة بتضيف وتعدّل، وعمرها ما بتمسح حاجة من
+   الجهاز. الجهاز اللي عنده بيانات بيرفعها الأول، وبعد كده بس
+   بينزّل الجديد. لو الرفع فشل، مفيش تنزيل خالص.
    ============================================================ */
 const SYNC_CFG = {
   apiKey: "AIzaSyCL4e2_u8i80IFXi1awR9DJXJQ3devQPY4",
@@ -2306,10 +2307,12 @@ const SYNC_KNOWN_KEY  = 'elqammash-sync-known';
 const SYNC_QUEUE_KEY  = 'elqammash-sync-queue';
 const SYNC_CURSOR_KEY = 'elqammash-sync-cursor';
 const SYNC_DEV_KEY    = 'elqammash-sync-dev';
+const SYNC_SNAP_KEY   = 'elqammash-presync-snapshot';
 const SYNC_COLS = ['fabrics','customers','sales','payments','expenses'];
 
-const syncState = { auth:null, known:{}, queue:[], cursor:'', dev:'', busy:false, err:'', lastOk:0 };
+const syncState = { auth:null, known:{}, queue:[], cursor:'', dev:'', busy:false, err:'', lastOk:0, pushedOk:false };
 let syncApplying = false;
+let syncFirstRun = false;
 
 function syncLoad(){
   try{
@@ -2340,7 +2343,9 @@ function syncSnap(){
   SYNC_COLS.forEach(col => (DB[col] || []).forEach(r => {
     if (r && r.id) map[col + '/' + r.id] = JSON.stringify(r);
   }));
-  map['meta/nextNo'] = String(DB.nextNo || 1);
+  /* رقم الفاتورة بيتحدد من الجهاز اللي فيه بيوع فعلًا، عشان جهاز جديد
+     ما ينزّلش الرقم لتحت */
+  if ((DB.sales || []).length) map['meta/nextNo'] = String(DB.nextNo || 1);
   return map;
 }
 function syncAfterSave(){
@@ -2410,7 +2415,7 @@ function syncAuthMsg(code){
   return 'مش قادر أدخل: ' + (code || 'خطأ');
 }
 
-async function syncPush(){
+async function syncPushChunk(){
   if (!syncState.auth || !syncState.queue.length) return;
   const token = await syncToken();
   const chunk = syncState.queue.slice(0, 200);
@@ -2432,7 +2437,6 @@ async function syncPush(){
     body: JSON.stringify({ writes: writes })
   });
   if (!r.ok){
-    const t = await r.text();
     if (r.status === 403) throw new Error('مش مسموح للمزامنة على الحساب ده');
     if (r.status === 401){ syncState.auth = null; syncPersist(); throw new Error('الجلسة انتهت، سجّل دخول تاني'); }
     throw new Error('الرفع فشل (' + r.status + ')');
@@ -2441,7 +2445,20 @@ async function syncPush(){
   syncState.queue = syncState.queue.filter(q => done.indexOf(q.k) < 0);
   syncPersist();
 }
+/* رفع كل اللي في الطابور قبل أي تنزيل — لو الرفع ما كملش، مفيش تنزيل */
+async function syncPushAll(){
+  let rounds = 0;
+  while (syncState.queue.length && rounds < 12){
+    rounds++;
+    const before = syncState.queue.length;
+    await syncPushChunk();
+    if (syncState.queue.length >= before) break;
+  }
+  syncState.pushedOk = syncState.queue.length === 0;
+  return syncState.pushedOk;
+}
 
+/* التنزيل بيضيف ويعدّل بس. عمره ما بيمسح سجل موجود على الجهاز. */
 function syncApplyDoc(fields){
   if (!fields || !fields.col || !fields.rid) return;
   const col = fields.col.stringValue, rid = fields.rid.stringValue;
@@ -2460,10 +2477,11 @@ function syncApplyDoc(fields){
   if (!Array.isArray(arr)) return;
   const idx = arr.findIndex(r => r && r.id === rid);
   if (del){
-    if (idx >= 0) arr.splice(idx, 1);
-    delete syncState.known[k];
+    /* محذوف على جهاز تاني: بنسيبه هنا زي ما هو، مفيش مسح محلي */
+    if (idx >= 0) return;
     return;
   }
+  if (!json) return;
   let rec = null;
   try{ rec = JSON.parse(json); }catch(e){ return; }
   if (!rec || !rec.id) return;
@@ -2471,8 +2489,19 @@ function syncApplyDoc(fields){
   syncState.known[k] = json;
 }
 
+function syncSnapshotBeforePull(){
+  try{
+    if (localStorage.getItem(SYNC_SNAP_KEY)) return;
+    const copy = {};
+    SYNC_COLS.forEach(c => copy[c] = DB[c] || []);
+    copy.nextNo = DB.nextNo;
+    copy.savedAt = Date.now();
+    localStorage.setItem(SYNC_SNAP_KEY, JSON.stringify(copy));
+  }catch(e){}
+}
+
 async function syncPull(){
-  if (!syncState.auth) return;
+  if (!syncState.auth || !syncState.pushedOk) return;
   const token = await syncToken();
   const q = { from: [{ collectionId:'recs' }],
               orderBy: [{ field:{ fieldPath:'modifiedAt' }, direction:'ASCENDING' }],
@@ -2491,8 +2520,10 @@ async function syncPull(){
   }
   const items = await r.json();
   let touched = 0, maxMod = syncState.cursor;
+  syncSnapshotBeforePull();
   (items || []).forEach(it => {
     if (!it || !it.document) return;
+    const before = JSON.stringify(DB[((it.document.fields||{}).col||{}).stringValue] || []);
     syncApplyDoc(it.document.fields);
     const um = it.document.updateTime;
     if (um && (!maxMod || um > maxMod)) maxMod = um;
@@ -2519,8 +2550,9 @@ async function syncCycle(){
   if (!navigator.onLine){ syncPaint(); return; }
   syncState.busy = true; syncPaint();
   try{
-    await syncPush();
-    await syncPull();
+    const ok = await syncPushAll();
+    if (ok) await syncPull();
+    else throw new Error('لسه فيه تغييرات مستنية ترفع، مفيش تنزيل');
     syncState.err = '';
     syncState.lastOk = Date.now();
   }catch(e){
@@ -2547,22 +2579,43 @@ function syncPaint(){
   el.title = syncState.err || '';
 }
 
+function syncDownloadSnapshot(){
+  let raw = null;
+  try{ raw = localStorage.getItem(SYNC_SNAP_KEY); }catch(e){}
+  if (!raw){ toast('مفيش نسخة قبل المزامنة', 'err'); return; }
+  const blob = new Blob([raw], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'elqammash-presync-' + dateInputVal(Date.now()) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
 function syncOpen(){
-  if (syncState.auth && !syncState.err){
-    openModal('<h3>المزامنة</h3>' +
-      '<p class="muted" style="font-size:12.5px;line-height:1.7">متزامن مع حسابك. أي بيعة على الجهاز بتظهر على الموبايل، وأي بيعة على الموبايل بتظهر هنا، أول ما النت يبقى موجود.</p>' +
-      '<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" id="syOut">خروج من المزامنة</button><button class="btn" data-close>تمام</button></div>');
+  const signedIn = !!syncState.auth;
+  openModal('<h3>المزامنة</h3>' +
+    '<p class="muted" style="font-size:12.5px;line-height:1.7">' +
+      (signedIn
+        ? 'متزامن مع حسابك. كل حاجة على الجهاز بتفضل على الجهاز، والمزامنة بتضيف وتعدّل بس — عمرها ما بتمسح حاجة عندك.'
+        : 'دخول بإيميل melgafary94@gmail.com وكلمة السر اللي جاتلك. مرة واحدة على كل جهاز.') +
+    '</p>' +
+    (signedIn ? '' : '<input id="syPass" type="password" autocomplete="current-password" placeholder="كلمة السر" style="width:100%;padding:10px 12px;border:1px solid #d0d5dd;border-radius:10px;font:inherit;margin-top:6px">') +
+    '<div class="row" style="gap:8px;margin-top:10px">' +
+      (signedIn ? '<button class="btn" id="sySync">مزامنة دلوقتي</button>' : '<button class="btn" id="syGo">دخول</button>') +
+      '<button class="btn ghost" id="sySnap">نسخة قبل المزامنة</button>' +
+      (signedIn ? '<button class="btn ghost" id="syOut">خروج</button>' : '') +
+      '<button class="btn ghost" data-close>إغلاق</button>' +
+    '</div>' +
+    '<p id="syErr" class="muted" style="color:#b42318;font-size:12.5px;margin-top:8px"></p>');
+  $('#modal').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
+  $('#sySnap').addEventListener('click', syncDownloadSnapshot);
+  if (signedIn){
+    $('#sySync').addEventListener('click', () => { syncKick(100); closeModal(); });
     $('#syOut').addEventListener('click', () => {
       syncState.auth = null; syncPersist(); closeModal(); syncPaint();
     });
     return;
   }
-  openModal('<h3>تسجيل الدخول للمزامنة</h3>' +
-    '<p class="muted" style="font-size:12.5px;line-height:1.7">بإيميلك ' + 'melgafary94@gmail.com' + ' وكلمة السر اللي جاتلك. مرة واحدة على كل جهاز.</p>' +
-    '<input id="syPass" type="password" autocomplete="current-password" placeholder="كلمة السر" style="width:100%;padding:10px 12px;border:1px solid #d0d5dd;border-radius:10px;font:inherit;margin-top:6px">' +
-    '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="syGo">دخول</button><button class="btn ghost" data-close>إلغاء</button></div>' +
-    '<p id="syErr" class="muted" style="color:#b42318;font-size:12.5px;margin-top:8px"></p>');
-  $('#modal').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
   const go = async () => {
     const p = $('#syPass').value;
     if (!p) return;
