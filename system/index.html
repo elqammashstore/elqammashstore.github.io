@@ -2154,7 +2154,9 @@ function preparePrint(saleId, paper){
 function printReceipt(saleId, paper){
   const s = preparePrint(saleId, paper);
   if (!s) return toast('مش لاقي البيعة', 'err');
-  window.print();
+  warmReceiptFont();
+  const go = () => window.print();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
 }
 
 function openPrintModal(saleId){
@@ -2184,6 +2186,13 @@ function openPrintModal(saleId){
   };
   draw();
 }
+
+/* تسخين خط الفاتورة بدري عشان يبقى جاهز وقت الطباعة */
+function warmReceiptFont(){
+  if (!document.fonts || !document.fonts.load) return;
+  try { document.fonts.load('400 10px RcpAr'); document.fonts.load('700 10px RcpAr'); } catch (e){}
+}
+warmReceiptFont();
 
 let lastAutoSavedId = null;
 let printAfterSave = false;
