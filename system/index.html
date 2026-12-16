@@ -312,7 +312,7 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .rcp{background:#fff;color:#000;font-family:'RcpAr',"Segoe UI","Noto Sans Arabic","Tahoma","Arial",sans-serif;line-height:1.5;font-size:11px;font-synthesis:none;font-feature-settings:"tnum" 1,"kern" 1;letter-spacing:0;text-rendering:geometricPrecision}
 .rcp *{font-family:inherit;letter-spacing:0;font-synthesis:none}
 .rcp-a4{width:180mm;max-width:100%;margin:0 auto;font-size:13px}
-.rcp-80{width:76mm;max-width:100%;margin:0 auto;font-size:10.5px}
+.rcp-80{width:72mm;max-width:100%;margin:0 auto;font-size:10.5px}
 .rcp-logo{display:block;margin:0 auto;width:62px;height:54px;object-fit:contain}
 .rcp-80 .rcp-logo{width:58px;height:50px}
 .rcp-tag{text-align:center;font-size:15.5px;font-weight:700;margin-top:4px;line-height:1.28}
@@ -324,9 +324,9 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .rcp-a4 .rcp-row2{font-size:11.5px}
 .rcp-row2 b{font-weight:700}
 table.rcp-items{width:100%;border-collapse:collapse;margin:5px 0 6px;table-layout:fixed}
-table.rcp-items th,table.rcp-items td{border:.8px solid #000;padding:3px 2px;text-align:center;vertical-align:middle;font-size:10px;font-weight:400;line-height:1.35;white-space:normal;overflow-wrap:break-word;word-break:normal;font-variant-numeric:tabular-nums}
+table.rcp-items th,table.rcp-items td{border:.8px solid #000;padding:3px 2px;text-align:center;vertical-align:middle;font-size:10px;font-weight:400;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;font-variant-numeric:tabular-nums}
 table.rcp-items th{font-size:9.5px;font-weight:700;line-height:1.25;padding:3px 1px}
-table.rcp-items td.c-fab{text-align:right;padding-right:4px;overflow-wrap:anywhere}
+table.rcp-items td.c-fab{text-align:right;padding-right:4px}
 .rcp-a4 table.rcp-items th,.rcp-a4 table.rcp-items td{font-size:11.5px;padding:5px 4px}
 .rcp-a4 table.rcp-items th{font-size:11px}
 .rcp-totals{margin-top:4px}
@@ -2118,7 +2118,7 @@ function receiptHTML(s, paper){
     '<div class="rcp-sep"></div>' +
     '<div class="rcp-row2"><div>فاتورة رقم: <b><bdi dir="ltr">#' + pad4(s.no) + '</bdi></b></div><div>التاريخ: <b>' + arDate(s.date) + '</b></div></div>' +
     '<div class="rcp-row2"><div>العميل: <b>' + esc(s.customerName || 'عميل نقدي') + '</b></div></div>' +
-    '<table class="rcp-items"><colgroup><col style="width:30%"><col style="width:12%"><col style="width:12%"><col style="width:20%"><col style="width:26%"></colgroup><thead><tr><th>القماش</th><th>اللون</th><th>أمتار</th><th>سعر المتر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<table class="rcp-items"><colgroup><col style="width:32%"><col style="width:14%"><col style="width:12%"><col style="width:19%"><col style="width:23%"></colgroup><thead><tr><th>القماش</th><th>اللون</th><th>أمتار</th><th>سعر المتر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="rcp-totals">' +
       (pct > 0
         ? '<div class="ln small"><span>قبل الخصم</span><span>' + money(sub) + ' ج.م</span></div>' +
