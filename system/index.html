@@ -186,14 +186,15 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .stmt .ln{display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--line)}
 
 /* ===== شاشة البيعة ===== */
-.sale-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.sale-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
 .sale-head h2.sec{font-size:15.5px}
 .sale-head .hint{margin:0;font-size:11.5px}
-.sale-grid{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:8px;align-items:start}
-.sale-cards{display:grid;grid-template-columns:.86fr 1.12fr 1fr;gap:8px;align-items:stretch}
+#saleForm{display:grid;gap:8px;align-items:stretch}
+.sale-top{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:8px;align-items:stretch}
+.sale-pay{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:8px;align-items:stretch}
 
 .scard{background:#fffdf8;border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);padding:0 9px 9px;display:grid;grid-template-columns:1fr;gap:7px;align-content:start}
-.scard-h{display:flex;align-items:center;gap:6px;font-weight:800;font-size:12px;margin:0 -9px 1px;padding:4px 9px;border-bottom:1px solid transparent;border-radius:10px 10px 0 0;letter-spacing:.2px}
+.scard-h{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:800;font-size:12px;margin:0 -9px 1px;padding:4px 9px;border-bottom:1px solid transparent;border-radius:10px 10px 0 0;letter-spacing:.2px}
 .scard.blue .scard-h{background:#e6eff9;color:#1d4f91;border-bottom-color:#c8dbf1}
 .scard.gold .scard-h{background:#f9edcb;color:#7f5f1c;border-bottom-color:#ecd7a2}
 .scard.green .scard-h{background:#e2f1e8;color:#1c6641;border-bottom-color:#bedbcb}
@@ -202,6 +203,22 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .scard input,.scard select{min-height:36px;padding:5px 8px;font-size:14px;border-radius:8px}
 .scard select{padding-left:4px}
 .tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.fab-pick{display:flex;align-items:stretch;gap:8px;min-height:0}
+.fab-pick select{flex:1;min-width:0}
+.swatch{width:36px;height:36px;border-radius:9px;border:1.5px solid rgba(0,0,0,.28);background:#f0ece2;flex:0 0 auto;box-shadow:inset 0 0 0 2px #fff}
+.swatch.sm{width:16px;height:16px;border-radius:5px;display:inline-block;vertical-align:-3px;margin-left:6px;box-shadow:none;border-width:1px}
+.fab-cell{display:inline-flex;align-items:center}
+.avail{font-size:11.5px;font-weight:800;color:#9a8a6d;white-space:nowrap}
+
+/* كارت القماش الكبير */
+.fab-hero{grid-template-rows:auto minmax(0,1fr) auto}
+.fab-hero .fab-pick{height:100%}
+.fab-hero select{height:100%;min-height:92px;font-size:20px;font-weight:800;border-radius:10px;line-height:1.3}
+.fab-hero .swatch{width:60px;height:auto;align-self:stretch;border-radius:10px}
+.fab-hero .tri input{min-height:56px;font-size:20px;font-weight:800;border-radius:9px}
+.fab-hero .tri label.f{font-size:12px}
+
+/* العميل (صغير) */
 .cust-field{position:relative}
 .nc-btn{width:100%;min-height:26px;margin-top:5px;padding:0 7px;font-size:11.5px;font-weight:800;border-radius:7px;background:#e6eff9;border-color:#c8dbf1;color:#1d4f91;white-space:nowrap}
 .nc-btn:hover{background:#d8e7f8}
@@ -210,51 +227,48 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .cust-pop input{min-height:34px;padding:4px 8px;font-size:13.5px;border-radius:8px}
 .cust-pop .cp-btns{display:flex;gap:6px}
 .cust-pop .cp-btns .btn{flex:1;min-height:30px;font-size:12.5px}
-.fab-pick{display:flex;align-items:center;gap:8px}
-.fab-pick select{flex:1}
-.swatch{width:36px;height:36px;border-radius:9px;border:1.5px solid rgba(0,0,0,.28);background:#f0ece2;flex:0 0 auto;box-shadow:inset 0 0 0 2px #fff}
-.swatch.sm{width:16px;height:16px;border-radius:5px;display:inline-block;vertical-align:-3px;margin-left:6px;box-shadow:none;border-width:1px}
-.fab-cell{display:inline-flex;align-items:center}
-.avail{font-size:11px;font-weight:700;color:#9a8a6d;white-space:nowrap}
-.pay-hint{font-size:11px;color:#8b7f6b;line-height:1.35}
-.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#sMethods .chip{min-height:34px;padding:5px 6px;border-radius:8px;border:2px solid transparent;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;outline:0;transition:filter .12s,box-shadow .12s}
+
+/* الدفع */
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#sMethods .chip{min-height:42px;padding:6px 8px;border-radius:9px;border:2px solid transparent;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;outline:0;transition:filter .12s,box-shadow .12s}
 #sMethods .chip[data-method="كاش"]{background:#2f7a4f}
 #sMethods .chip[data-method="انستا باي"]{background:#6b3fa0}
 #sMethods .chip[data-method="فودافون كاش"]{background:#c8102e}
 #sMethods .chip[data-method="على الحساب"]{background:#b08a3e}
 #sMethods .chip:hover{filter:brightness(1.06)}
 #sMethods .chip.on{filter:brightness(.76);box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(46,40,32,.85)}
+#sPaid{min-height:52px;font-size:20px;font-weight:800;border-radius:9px}
 
-.sum{grid-template-columns:1fr;background:linear-gradient(180deg,#fdf7e8,#fbf0d5);border:1.5px solid var(--gold2);padding:8px 11px 9px;gap:6px}
-.sum-cap{font-size:11px;color:#8a6a26;font-weight:800}
-.sum-total{display:flex;align-items:baseline;gap:6px;color:#8a6a26;font-weight:800;font-size:34px;line-height:1;white-space:nowrap}
-.sum-total small{font-size:13px;font-weight:700}
-.sum-lines{border-top:1px dashed var(--gold2);padding-top:5px;display:grid;gap:1px}
+/* الإجمالي */
+.sum{grid-template-columns:1fr;background:linear-gradient(180deg,#fdf7e8,#fbf0d5);border:1.5px solid var(--gold2);padding:7px 10px 8px;gap:5px}
+.sum-cap{font-size:11px;color:#8a6a26;font-weight:800;line-height:1.2}
+.sum-total{display:flex;align-items:baseline;gap:6px;color:#8a6a26;font-weight:800;font-size:36px;line-height:1;white-space:nowrap}
+.sum-total small{font-size:14px;font-weight:700}
+.sum-lines{border-top:1px dashed var(--gold2);padding-top:5px;display:grid;gap:1px;min-height:60px;align-content:start}
 .sline{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#5a4d34;line-height:1.4}
 .sline b{font-weight:800}
 .sline.disc b,.sline.due b{color:#a3242a}
 .sline.due b{font-size:13px}
-.sline.change b{color:#2f7a4f}
-.sum-actions{display:grid;gap:5px;margin-top:3px}
-.btn.big{min-height:36px;padding:6px 14px;font-size:14.5px;border-radius:9px;font-weight:800}
-#btnPrintForm{min-height:30px;font-size:12.5px}
-.sum .hint{font-size:10px;margin:0;text-align:center;line-height:1.3;color:#9a8a6d}
-.sec-sub{font-size:12.5px;color:#5a4d34;margin:6px 0 4px}
-#saleList{max-height:158px;overflow:auto}
-@media (min-height:660px){ #saleList{max-height:196px} }
+.sline.change{background:#e8f6ee;border:1px solid #b7dcc7;border-radius:7px;padding:2px 6px;margin-top:2px}
+.sline.change span,.sline.change b{color:#1f6b45;font-size:13.5px;font-weight:800}
+.sum-actions{display:grid;gap:5px;margin-top:2px}
+.btn.big{min-height:38px;padding:5px 14px;font-size:15px;line-height:1.25;border-radius:9px;font-weight:800}
+#btnPrintForm{min-height:28px;font-size:12.5px;line-height:1.2}
+.sec-sub{font-size:12.5px;color:#5a4d34;margin:14px 0 5px}
+#saleList{overflow:auto}
 #saleList table.t{font-size:12.5px}
 #saleList table.t th{padding:5px 8px}
 #saleList table.t td{padding:3px 8px;white-space:nowrap}
 #saleList .btn.sm{padding:2px 9px;font-size:11.5px;min-height:0;border-radius:7px;line-height:1.5}
-#saleList table.t .tag{color:#fff;border-color:transparent;font-weight:800;font-size:11.5px;padding:1px 7px}
-@media (max-width:1100px){
-  .sale-grid{grid-template-columns:minmax(0,1fr) 240px}
+@media (min-width:900px){
+  #saleForm{min-height:calc(100vh - 170px);max-height:660px;grid-template-rows:auto minmax(0,1fr)}
 }
 @media (max-width:900px){
-  .sale-grid{grid-template-columns:1fr}
-  .sale-cards{grid-template-columns:1fr}
-  .sum{position:static}
+  .sale-top{grid-template-columns:1fr}
+  .sale-pay{grid-template-columns:1fr}
+  .chips{grid-template-columns:1fr 1fr}
+  .fab-hero select{min-height:46px}
+  .fab-hero .swatch{width:44px;height:44px;align-self:center}
 }
 /* ===== الفاتورة والطباعة ===== */
 .printbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff8e6;border:1px solid var(--gold2);border-radius:12px;padding:10px 14px;margin:14px 0}
@@ -376,12 +390,33 @@ table.rcp-items .c-fab{width:32%}
 <section id="tab-sale" class="panel hidden">
   <div class="sale-head">
     <h2 class="sec" style="margin:0">بيعة جديدة</h2>
-    <div class="hint" style="margin:0">بعد الحفظ بتنقص الأمتار من المخزون أوتوماتيك.</div>
   </div>
 
-  <form id="saleForm" class="sale-grid" autocomplete="off">
+  <form id="saleForm" autocomplete="off">
 
-    <div class="sale-cards">
+    <div class="sale-top">
+
+      <div class="scard gold fab-hero">
+        <div class="scard-h"><span>القماش</span><span class="avail" id="sAvail">المتاح: —</span></div>
+        <div class="fab-pick">
+          <span class="swatch" id="sSwatch" title="لون القماش"></span>
+          <select id="sFabric" required></select>
+        </div>
+        <div class="tri">
+          <div class="field">
+            <label class="f" for="sMetres">الأمتار</label>
+            <input id="sMetres" class="num" type="number" step="0.25" min="0.25" value="1" required>
+          </div>
+          <div class="field">
+            <label class="f" for="sPrice">سعر المتر</label>
+            <input id="sPrice" class="num" type="number" step="1" min="0" required>
+          </div>
+          <div class="field">
+            <label class="f" for="sDisc">خصم %</label>
+            <input id="sDisc" class="num" type="number" step="1" min="0" max="100" value="0" placeholder="0">
+          </div>
+        </div>
+      </div>
 
       <div class="scard blue">
         <div class="scard-h">العميل</div>
@@ -405,60 +440,36 @@ table.rcp-items .c-fab{width:32%}
         </div>
       </div>
 
-      <div class="scard gold">
-        <div class="scard-h">القماش</div>
-        <div class="field">
-          <label class="f" for="sFabric"><span>القماش</span><span class="avail" id="sAvail">المتاح: —</span></label>
-          <div class="fab-pick">
-            <span class="swatch" id="sSwatch" title="لون القماش"></span>
-            <select id="sFabric" required></select>
-          </div>
-        </div>
-        <div class="tri">
-          <div class="field">
-            <label class="f" for="sMetres">الأمتار</label>
-            <input id="sMetres" class="num" type="number" step="0.25" min="0.25" value="1" required>
-          </div>
-          <div class="field">
-            <label class="f" for="sPrice">سعر المتر</label>
-            <input id="sPrice" class="num" type="number" step="1" min="0" required>
-          </div>
-          <div class="field">
-            <label class="f" for="sDisc">خصم %</label>
-            <input id="sDisc" class="num" type="number" step="1" min="0" max="100" value="0" placeholder="0">
-          </div>
-        </div>
-      </div>
+    </div>
+
+    <div class="sale-pay">
 
       <div class="scard green">
-        <div class="scard-h">الدفع</div>
-        <div class="field">
-          <label class="f">طريقة الدفع</label>
-          <div class="chips" id="sMethods"></div>
-        </div>
-        <div class="field" id="paidWrap" style="display:none">
-          <label class="f" for="sPaid">المدفوع الآن</label>
+        <div class="scard-h">طريقة الدفع</div>
+        <div class="chips" id="sMethods"></div>
+        <div class="field" id="paidWrap">
+          <label class="f" for="sPaid">المدفوع</label>
           <input id="sPaid" class="num" type="number" step="1" min="0" value="0">
         </div>
       </div>
 
-    </div>
+      <aside class="scard sum">
+        <div class="sum-cap">الإجمالي بعد الخصم</div>
+        <div class="sum-total"><span id="sTotal" class="money">0</span><small>ج.م</small></div>
+        <div class="sum-lines">
+          <div class="sline" id="sSubLine" style="display:none"><span>قبل الخصم</span><b><span id="sSubtotal" class="money">0</span> ج.م</b></div>
+          <div class="sline disc" id="sDiscLine" style="display:none"><span>خصم <span id="sDiscPct">0</span>%</span><b>− <span id="sDiscAmt" class="money">0</span> ج.م</b></div>
+          <div class="sline" id="sPaidLine"><span>المدفوع</span><b><span id="sPaidOut" class="money">0</span> ج.م</b></div>
+          <div class="sline due" id="sDueLine" style="display:none"><span>الباقي عليه</span><b><span id="sDueOut" class="money">0</span> ج.م</b></div>
+          <div class="sline change" id="sChangeLine" style="display:none"><span>الباقي للعميل</span><b><span id="sChangeOut" class="money">0</span> ج.م</b></div>
+        </div>
+        <div class="sum-actions">
+          <button class="btn primary big" type="submit">حفظ البيعة</button>
+          <button class="btn ghost big" type="button" id="btnPrintForm">طباعة الفاتورة</button>
+        </div>
+      </aside>
 
-    <aside class="scard sum">
-      <div class="sum-cap">الإجمالي بعد الخصم</div>
-      <div class="sum-total"><span id="sTotal" class="money">0</span><small>ج.م</small></div>
-      <div class="sum-lines">
-        <div class="sline" id="sSubLine" style="display:none"><span>قبل الخصم</span><b><span id="sSubtotal" class="money">0</span> ج.م</b></div>
-        <div class="sline disc" id="sDiscLine" style="display:none"><span>خصم <span id="sDiscPct">0</span>%</span><b>− <span id="sDiscAmt" class="money">0</span> ج.م</b></div>
-        <div class="sline" id="sPaidLine" style="display:none"><span>المدفوع</span><b><span id="sPaidOut" class="money">0</span> ج.م</b></div>
-        <div class="sline due" id="sDueLine" style="display:none"><span>الباقي</span><b><span id="sDueOut" class="money">0</span> ج.م</b></div>
-        <div class="sline change" id="sChangeLine" style="display:none"><span>الباقي للعميل</span><b><span id="sChangeOut" class="money">0</span> ج.م</b></div>
-      </div>
-      <div class="sum-actions">
-        <button class="btn primary big" type="submit">حفظ البيعة</button>
-        <button class="btn ghost big" type="button" id="btnPrintForm">طباعة الفاتورة</button>
-      </div>
-    </aside>
+    </div>
 
   </form>
 
@@ -1032,9 +1043,15 @@ function renderMethods(){
   $('#sMethods').innerHTML = METHODS.map(m =>
     '<button type="button" class="chip' + (saleMethod === m ? ' on' : '') + '" data-method="' + m + '">' + m + '</button>'
   ).join('');
-  $$('#sMethods [data-method]').forEach(b => b.addEventListener('click', () => { saleMethod = b.dataset.method; renderMethods(); calcSaleTotal(); }));
+  $$('#sMethods [data-method]').forEach(b => b.addEventListener('click', () => {
+    saleMethod = b.dataset.method;
+    paidTouched = false;
+    const pEl = document.getElementById('sPaid');
+    if (pEl) pEl.value = isCredit(saleMethod) ? 0 : r2(saleCalc().total);
+    renderMethods(); calcSaleTotal();
+  }));
   const pw = document.getElementById('paidWrap');
-  if (pw) pw.style.display = isCredit(saleMethod) ? '' : 'none';
+  if (pw) pw.style.display = '';
 }
 
 const COLOR_HEX = [
@@ -1080,13 +1097,19 @@ function saleCalc(){
   const total = r2(sub - disc);
   const credit = isCredit(saleMethod);
   const paidRaw = num($('#sPaid') ? $('#sPaid').value : 0);
-  const paid = credit ? Math.max(0, paidRaw) : total;
+  const paid = Math.max(0, paidRaw);
   const owed = Math.max(0, r2(total - paid));
   const change = Math.max(0, r2(paid - total));
   return { m, p, pct, sub, disc, total, credit, paid, paidRaw, owed, change, due: owed };
 }
+let paidTouched = false;
 function calcSaleTotal(){
-  const c = saleCalc();
+  let c = saleCalc();
+  /* المدفوع بيتظبط على الإجمالي لوحده للكاش والمحافظ، وبيقف يتغير أول ما هو يكتب رقم */
+  if (!paidTouched && !isCredit(saleMethod) && $('#sPaid') && String($('#sPaid').value) !== String(c.total)){
+    $('#sPaid').value = c.total;
+    c = saleCalc();
+  }
   $('#sSubtotal').textContent = money(c.sub);
   $('#sDiscPct').textContent = pctTxt(c.pct);
   $('#sDiscAmt').textContent = money(c.disc);
@@ -1096,15 +1119,15 @@ function calcSaleTotal(){
   $('#sPaidOut').textContent = money(c.paid);
   $('#sDueOut').textContent = money(c.owed);
   $('#sChangeOut').textContent = money(c.change);
-  $('#sPaidLine').style.display = c.credit ? '' : 'none';
-  $('#sDueLine').style.display = (c.credit && c.change <= 0) ? '' : 'none';
-  $('#sChangeLine').style.display = (c.credit && c.change > 0) ? '' : 'none';
+  $('#sPaidLine').style.display = '';
+  $('#sDueLine').style.display = (c.owed > 0.004) ? '' : 'none';
+  $('#sChangeLine').style.display = (c.change > 0.004) ? '' : 'none';
 }
 $('#sFabric').addEventListener('change', onFabricChange);
 $('#sMetres').addEventListener('input', calcSaleTotal);
 $('#sPrice').addEventListener('input', calcSaleTotal);
 $('#sDisc').addEventListener('input', calcSaleTotal);
-$('#sPaid').addEventListener('input', calcSaleTotal);
+$('#sPaid').addEventListener('input', () => { paidTouched = true; calcSaleTotal(); });
 
 $('#saleForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -1118,9 +1141,12 @@ $('#saleForm').addEventListener('submit', e => {
 
   const custId = $('#sCustomer').value;
   const cust = custId ? custById(custId) : null;
-  if (isCredit(saleMethod) && !cust) return toast('البيع على الحساب لازم يكون لعميل مسجل', 'err');
-
   const c = saleCalc();
+  if (isCredit(saleMethod) && !cust) return toast('البيع على الحساب لازم يكون لعميل مسجل', 'err');
+  if (c.owed > 0.004 && !cust){
+    return toast('فاضل ' + money(c.owed) + ' ج.م من ' + money(c.total) + ' — اختار عميل يتحسب عليه الباقي', 'err');
+  }
+
   const total = c.total;
   const cost  = r2(metres * num(f.cost));
   const sale = {
@@ -1132,10 +1158,10 @@ $('#saleForm').addEventListener('submit', e => {
     method: saleMethod, note: $('#sNote').value.trim()
   };
   f.metres = r2(num(f.metres) - metres);
-  if (cust && isCredit(saleMethod)){
+  if (cust && c.owed > 0.004){
     cust.balance = r2(num(cust.balance) + c.owed);
     const toAccount = Math.min(r2(c.paid), total);
-    if (toAccount > 0){
+    if (isCredit(saleMethod) && toAccount > 0){
       DB.payments.push({ id: uid('p'), date: sale.date, customerId: cust.id, customerName: cust.name,
         amount: toAccount, method: 'كاش', note: 'دفعة مع البيعة رقم ' + sale.no });
     }
@@ -1146,7 +1172,8 @@ $('#saleForm').addEventListener('submit', e => {
   $('#sMetres').value = 1;
   $('#sNote').value = '';
   $('#sDisc').value = 0;
-  $('#sPaid').value = 0;
+  paidTouched = false;
+  $('#sPaid').value = isCredit(saleMethod) ? 0 : r2(saleCalc().total);
   calcSaleTotal();
   lastAutoSavedId = sale.id;
   toast('تم حفظ البيعة رقم ' + sale.no + ' — ' + money(total) + ' ج.م', 'ok');
@@ -1879,7 +1906,7 @@ function receiptHTML(s, paper){
       '<div class="ln big"><span>الإجمالي</span><span>' + money(s.total) + ' ج.م</span></div>' +
       '<div class="ln"><span>المدفوع</span><span>' + money(paid) + ' ج.م</span></div>' +
       (saleChange(s) > 0
-        ? '<div class="ln"><span>الباقي للعميل</span><span>' + money(saleChange(s)) + ' ج.م</span></div>'
+        ? '<div class="ln big"><span>الباقي للعميل</span><span>' + money(saleChange(s)) + ' ج.م</span></div>'
         : '<div class="ln"><span>الباقي</span><span>' + money(due) + ' ج.م</span></div>') +
     '</div>' +
     '<div class="rcp-foot">شكراً لتعاملكم مع القمّاش</div>' +
