@@ -257,6 +257,17 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .ln-x{width:30px;height:30px;border-radius:8px;border:1px solid #e6c9c9;background:#fff;color:#a3242a;font-size:17px;font-weight:800;cursor:pointer;line-height:1;padding:0}
 .ln-x:hover{background:#fdeeee}
 .ln-head-actions{display:flex;align-items:center;gap:8px}
+.cbx{position:relative;min-width:0}
+.cbx input{width:100%;padding-left:26px;text-align:right}
+.cbx-x{position:absolute;top:50%;transform:translateY(-50%);left:5px;width:22px;height:22px;border-radius:6px;border:1px solid #e6c9c9;background:#fff;color:#a3242a;font-size:14px;font-weight:800;line-height:1;cursor:pointer;padding:0}
+.cbx-x:hover{background:#fdeeee}
+.cbx-list{position:absolute;top:calc(100% + 4px);right:0;left:0;z-index:60;background:#fff;border:1.5px solid #d8c9a8;border-radius:10px;box-shadow:0 14px 30px rgba(40,50,70,.2);max-height:236px;overflow:auto;padding:4px}
+.cbx-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:700;color:#3d3529}
+.cbx-item.hi,.cbx-item:hover{background:#f6edd8}
+.cbx-sw{width:18px;height:18px;border-radius:5px;border:1px solid #e3d8c2;flex:0 0 auto}
+.cbx-m{margin-right:auto;font-size:11.5px;color:#8a7a5f;font-weight:700;white-space:nowrap}
+.cbx-empty{padding:9px;font-size:12.5px;color:#8a7a5f;text-align:center}
+.cbx-more{padding:4px 8px;font-size:11px;color:#9a8a6d;text-align:center}
 .ln-add{min-height:26px;font-size:12px;padding:1px 9px}
 
 /* الإجمالي */
@@ -1026,7 +1037,7 @@ const METHOD_COLORS = {'كاش':'#2f7a4f','انستا باي':'#6b3fa0','فود�
 let saleMethod = 'كاش';
 
 function renderSaleForm(){
-  saleRows = [{ fabricId:'', metres:'', price:'' }];
+  saleRows = [{ fabricId:'', text:'', metres:'', price:'' }];
   renderCustomerOptions('');
   if ($('#sCustomer')) $('#sCustomer').value = '';
   if ($('#sNote')) $('#sNote').value = '';
@@ -1107,17 +1118,78 @@ function updateSwatch(f){
   el.style.borderStyle = hex ? 'solid' : 'dashed';
   el.title = f && f.color ? f.color : 'لون القماش';
 }
-let saleRows = [{ fabricId:'', metres:'', price:'' }];
-function fabricOptionsHTML(selected){
+let saleRows = [{ fabricId:'', text:'', metres:'', price:'' }];
+
+/* بحث القماش: بيكتب اللي هو عايزه، ومفيش أي حاجة بتتحط لوحدها */
+const normAr = s => String(s == null ? '' : s).toLowerCase()
+  .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+  .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+  .replace(/\s+/g, ' ').trim();
+
+function fabricMatches(q){
+  const t = normAr(q);
   const list = DB.fabrics.filter(f => num(f.metres) > 0);
-  return '<option value="">— اختار القماش —</option>' + list.map(f =>
-    '<option value="' + f.id + '"' + (f.id === selected ? ' selected' : '') + '>' + esc(f.name) + (f.color ? ' — ' + esc(f.color) : '') + ' (متاح ' + money(f.metres) + ' م)</option>'
-  ).join('');
+  if (!t) return list;
+  return list.filter(f => normAr(f.name).includes(t) || normAr(f.color).includes(t));
 }
+function fabricLabel(f){ return f ? (f.name + (f.color ? ' — ' + f.color : '')) : ''; }
+
+function cbxListHTML(i, q){
+  const all = fabricMatches(q);
+  if (!all.length) return '<div class="cbx-empty">مفيش قماش بالاسم ده</div>';
+  const shown = all.slice(0, 40);
+  let html = shown.map(f =>
+    '<div class="cbx-item" data-pick="' + i + '" data-fid="' + f.id + '">' +
+      '<span class="cbx-sw" style="background:' + (colorHex(f.color) || '#f0ece2') + '"></span>' +
+      '<span>' + esc(f.name) + (f.color ? ' <span class="muted small">— ' + esc(f.color) + '</span>' : '') + '</span>' +
+      '<span class="cbx-m">' + money(f.metres) + ' م · ' + money(f.price) + ' ج.م</span>' +
+    '</div>').join('');
+  if (all.length > shown.length) html += '<div class="cbx-more">فيه نتايج أكتر — اكتب أكتر</div>';
+  return html;
+}
+function cbxOpen(i, q){
+  const list = document.querySelector('.cbx-list[data-list="' + i + '"]');
+  if (!list) return;
+  $$('#saleLines .cbx-list').forEach(l => { if (l !== list){ l.hidden = true; l.dataset.hi = '-1'; } });
+  list.innerHTML = cbxListHTML(i, q);
+  list.hidden = false;
+  list.dataset.hi = '-1';
+}
+function cbxClose(i){
+  const list = document.querySelector('.cbx-list[data-list="' + i + '"]');
+  if (list){ list.hidden = true; list.dataset.hi = '-1'; }
+}
+function cbxCloseAll(){ $$('#saleLines .cbx-list').forEach(l => { l.hidden = true; l.dataset.hi = '-1'; }); }
+function cbxHighlight(i, dir){
+  const list = document.querySelector('.cbx-list[data-list="' + i + '"]');
+  if (!list || list.hidden) return;
+  const items = $$('.cbx-item', list);
+  if (!items.length) return;
+  let hi = parseInt(list.dataset.hi || '-1', 10);
+  hi = hi < 0 ? (dir > 0 ? 0 : items.length - 1) : Math.min(items.length - 1, Math.max(0, hi + dir));
+  list.dataset.hi = String(hi);
+  items.forEach((el, n) => el.classList.toggle('hi', n === hi));
+  const el = items[hi];
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+}
+function cbxPick(i, fid){
+  const f = fabById(fid);
+  if (!f) return;
+  const row = saleRows[i];
+  if (!row) return;
+  row.fabricId = f.id;
+  row.text = fabricLabel(f);
+  row.price = num(f.price) > 0 ? String(num(f.price)) : row.price;
+  renderSaleRows();
+  calcSaleTotal();
+  const inp = document.querySelector('.ln-fab-txt[data-i="' + i + '"]');
+  if (inp) inp.focus();
+}
+
 function renderSaleRows(){
   const wrap = document.getElementById('saleLines');
   if (!wrap) return;
-  if (!saleRows.length) saleRows = [{ fabricId:'', metres:'', price:'' }];
+  if (!saleRows.length) saleRows = [{ fabricId:'', text:'', metres:'', price:'' }];
   wrap.innerHTML = '<div class="ln-head"><span></span><span>القماش</span><span>أمتار</span><span>سعر المتر</span><span>الإجمالي</span><span></span></div>' +
     saleRows.map((r, i) => {
       const f = r.fabricId ? fabById(r.fabricId) : null;
@@ -1125,30 +1197,86 @@ function renderSaleRows(){
       const tot = r2(num(r.metres) * num(r.price));
       return '<div class="sline-row" data-i="' + i + '">' +
         '<span class="swatch" style="background:' + (hex || '#f0ece2') + ';border-style:' + (hex ? 'solid' : 'dashed') + '"></span>' +
-        '<select class="ln-fab" data-i="' + i + '">' + fabricOptionsHTML(r.fabricId) + '</select>' +
+        '<div class="cbx">' +
+          '<input class="ln-fab-txt" data-i="' + i + '" type="text" autocomplete="off" spellcheck="false" placeholder="اكتب اسم القماش أو اللون" value="' + esc(r.text || '') + '">' +
+          (f ? '<button type="button" class="cbx-x" data-clear="' + i + '" title="مسح القماش">×</button>' : '') +
+          '<div class="cbx-list" data-list="' + i + '" hidden></div>' +
+        '</div>' +
         '<input class="ln-m num" data-i="' + i + '" type="number" step="0.25" min="0" placeholder="م" value="' + esc(r.metres) + '">' +
         '<input class="ln-p num" data-i="' + i + '" type="number" step="1" min="0" placeholder="ج.م" value="' + esc(r.price) + '">' +
         '<b class="ln-tot">' + (tot > 0 ? money(tot) : '—') + '</b>' +
         (saleRows.length > 1 ? '<button type="button" class="ln-x" data-del="' + i + '" title="حذف الصنف">×</button>' : '<span></span>') +
       '</div>';
     }).join('');
-  $$('#saleLines .ln-fab').forEach(sel => sel.addEventListener('change', () => {
-    const i = +sel.dataset.i;
-    saleRows[i].fabricId = sel.value;
-    const f = fabById(sel.value);
-    if (f) saleRows[i].price = num(f.price) > 0 ? String(num(f.price)) : '';
-    renderSaleRows(); calcSaleTotal();
-  }));
-  $$('#saleLines .ln-m').forEach(inp => inp.addEventListener('input', () => { saleRows[+inp.dataset.i].metres = inp.value; calcSaleTotal(); }));
-  $$('#saleLines .ln-p').forEach(inp => inp.addEventListener('input', () => { saleRows[+inp.dataset.i].price = inp.value; calcSaleTotal(); }));
-  $$('#saleLines [data-del]').forEach(b => b.addEventListener('click', () => { saleRows.splice(+b.dataset.del, 1); renderSaleRows(); calcSaleTotal(); }));
 }
 $('#btnAddLine').addEventListener('click', () => {
-  saleRows.push({ fabricId:'', metres:'', price:'' });
+  saleRows.push({ fabricId:'', text:'', metres:'', price:'' });
   renderSaleRows();
-  const sels = $$('#saleLines .ln-fab');
-  if (sels.length) sels[sels.length - 1].focus();
+  const ins = $$('#saleLines .ln-fab-txt');
+  if (ins.length) ins[ins.length - 1].focus();
   calcSaleTotal();
+});
+
+/* أحداث قايمة القماش — تفويض واحد على الحاوية */
+const saleLinesBox = document.getElementById('saleLines');
+saleLinesBox.addEventListener('input', e => {
+  const t = e.target;
+  if (t.classList.contains('ln-fab-txt')){
+    const i = +t.dataset.i;
+    saleRows[i].text = t.value;
+    saleRows[i].fabricId = '';           /* الكتابة لوحدها مش اختيار */
+    const sw = t.closest('.sline-row').querySelector('.swatch');
+    if (sw){ sw.style.background = '#f0ece2'; sw.style.borderStyle = 'dashed'; }
+    const x = t.closest('.cbx').querySelector('.cbx-x');
+    if (x) x.remove();
+    cbxOpen(i, t.value);
+    calcSaleTotal();
+    return;
+  }
+  if (t.classList.contains('ln-m')){ saleRows[+t.dataset.i].metres = t.value; calcSaleTotal(); }
+  if (t.classList.contains('ln-p')){ saleRows[+t.dataset.i].price = t.value; calcSaleTotal(); }
+});
+saleLinesBox.addEventListener('focusin', e => {
+  const t = e.target;
+  if (t.classList.contains('ln-fab-txt')) cbxOpen(+t.dataset.i, t.value);
+});
+saleLinesBox.addEventListener('keydown', e => {
+  const t = e.target;
+  if (!t.classList.contains('ln-fab-txt')) return;
+  const i = +t.dataset.i;
+  if (e.key === 'ArrowDown'){ e.preventDefault(); cbxHighlight(i, 1); return; }
+  if (e.key === 'ArrowUp'){ e.preventDefault(); cbxHighlight(i, -1); return; }
+  if (e.key === 'Escape'){ cbxClose(i); return; }
+  if (e.key === 'Tab'){ cbxClose(i); return; }
+  if (e.key === 'Enter'){
+    e.preventDefault();
+    const list = document.querySelector('.cbx-list[data-list="' + i + '"]');
+    if (!list || list.hidden) return;
+    const hi = parseInt(list.dataset.hi || '-1', 10);
+    const items = $$('.cbx-item', list);
+    if (hi >= 0 && items[hi]) cbxPick(i, items[hi].dataset.fid);
+  }
+});
+saleLinesBox.addEventListener('mousedown', e => {
+  const it = e.target.closest('.cbx-item');
+  if (it){ e.preventDefault(); cbxPick(+it.dataset.pick, it.dataset.fid); }
+});
+saleLinesBox.addEventListener('click', e => {
+  const cl = e.target.closest('[data-clear]');
+  if (cl){
+    const i = +cl.dataset.clear;
+    saleRows[i].fabricId = ''; saleRows[i].text = ''; saleRows[i].price = '';
+    renderSaleRows();
+    calcSaleTotal();
+    const inp = document.querySelector('.ln-fab-txt[data-i="' + i + '"]');
+    if (inp) inp.focus();
+    return;
+  }
+  const del = e.target.closest('[data-del]');
+  if (del){ saleRows.splice(+del.dataset.del, 1); renderSaleRows(); calcSaleTotal(); }
+});
+document.addEventListener('mousedown', e => {
+  if (!e.target.closest || !e.target.closest('#saleLines')) cbxCloseAll();
 });
 
 const pctTxt = v => String(Math.round(num(v) * 100) / 100);
@@ -1202,7 +1330,7 @@ $('#saleForm').addEventListener('submit', e => {
   if (!rows.length) return toast('اختار القماش الأول', 'err');
   for (const r of rows){
     const f = fabById(r.fabricId);
-    if (!f) return toast('اختار القماش في كل سطر', 'err');
+    if (!f) return toast('اختار القماش من القايمة في كل سطر', 'err');
     if (!(num(r.metres) > 0)) return toast('اكتب عدد الأمتار لـ ' + f.name, 'err');
     if (!(num(r.price) > 0)) return toast('اكتب سعر المتر لـ ' + f.name, 'err');
   }
