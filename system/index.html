@@ -185,6 +185,53 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .stmt{font-size:13.5px}
 .stmt .ln{display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--line)}
 
+/* ===== شاشة البيعة ===== */
+.sale-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sale-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.sale-cards{display:grid;gap:14px}
+.scard{background:#fffdf8;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow);display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.scard-h{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:800;color:#5a4d34;font-size:13.5px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.dot-gold{background:var(--gold)} .dot-blue{background:#3f6fa8} .dot-green{background:#2f7a4f}
+.scard .field{margin-bottom:0}
+.in-lg{padding:12px 14px;font-size:16px;border-radius:12px;min-height:48px}
+.fab-pick{display:flex;align-items:center;gap:10px}
+.fab-pick select{flex:1}
+.swatch{width:28px;height:28px;border-radius:9px;border:1px solid rgba(0,0,0,.2);background:#f0ece2;flex:0 0 auto;box-shadow:inset 0 0 0 2px #fff}
+.swatch.sm{width:14px;height:14px;border-radius:5px;display:inline-block;vertical-align:-2px;margin-left:6px;box-shadow:none}
+.fab-cell{display:inline-flex;align-items:center}
+.avail{font-size:12.5px;color:var(--muted);margin-top:5px}
+.pay-hint{grid-column:1/-1;font-size:12.5px;color:var(--muted);background:#fbf6ea;border:1px dashed var(--gold2);border-radius:10px;padding:9px 12px;line-height:1.6}
+.tri{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.chips{display:flex;gap:9px;flex-wrap:wrap}
+#sMethods .chip{padding:11px 18px;border-radius:12px;border:1.5px solid var(--line);background:#fffdf8;color:#5a4d34;font-weight:700;font-size:14.5px;cursor:pointer;transition:background .15s,border-color .15s,color .15s,box-shadow .15s;min-height:44px}
+#sMethods .chip:hover{border-color:var(--gold2);background:#fff8e6}
+#sMethods .chip.on{color:#fff;border-color:transparent;box-shadow:0 5px 14px rgba(0,0,0,.14)}
+#sMethods .chip[data-method="كاش"].on{background:#2f7a4f}
+#sMethods .chip[data-method="انستا باي"].on{background:#6b3fa0}
+#sMethods .chip[data-method="فودافون كاش"].on{background:#c8102e}
+#sMethods .chip[data-method="على الحساب"].on{background:var(--gold)}
+.sum{grid-template-columns:1fr;position:sticky;top:80px;background:linear-gradient(180deg,#fffdf6,#fdf5e4);border-color:var(--gold2)}
+.sum-cap{font-size:12.5px;color:var(--muted);font-weight:700}
+.sum-total{display:flex;align-items:baseline;gap:8px;color:#8a6a26;font-weight:800;font-size:46px;line-height:1.1;margin:2px 0 0;white-space:nowrap;flex-wrap:nowrap}
+.sum-total small{font-size:15px;font-weight:700}
+.sum-lines{margin:12px 0 2px;border-top:1px dashed var(--gold2);padding-top:10px;display:grid;gap:7px}
+.sline{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#5a4d34}
+.sline b{font-weight:800}
+.sline.disc b,.sline.due b{color:#a3242a}
+.sline.change b{color:#2f7a4f}
+.sum-actions{display:grid;gap:9px;margin-top:14px}
+.btn.big{padding:14px 18px;font-size:16.5px;border-radius:13px;font-weight:800}
+.sum .hint{font-size:11.5px;margin-top:8px;line-height:1.55}
+.sec-sub{font-size:15.5px;color:#5a4d34;margin:20px 0 10px}
+@media (max-width:1000px){
+  .sale-grid{grid-template-columns:1fr}
+  .sum{position:static}
+}
+@media (max-width:620px){
+  .scard{grid-template-columns:1fr;padding:14px}
+  .tri{grid-template-columns:1fr 1fr}
+}
 /* ===== الفاتورة والطباعة ===== */
 .printbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff8e6;border:1px solid var(--gold2);border-radius:12px;padding:10px 14px;margin:14px 0}
 .printbar.hidden{display:none}
@@ -299,73 +346,90 @@ table.rcp-items .c-fab{width:32%}
 
 <!-- ================= بيعة جديدة ================= -->
 <section id="tab-sale" class="panel hidden">
-  <h2 class="sec">بيعة جديدة</h2>
-  <div class="hint">اختار القماش، اكتب الأمتار والسعر، وبعد الحفظ بتنقص الأمتار من المخزون أوتوماتيك.</div>
+  <div class="sale-head">
+    <h2 class="sec" style="margin:0">بيعة جديدة</h2>
+    <div class="hint" style="margin:0">اختار القماش، اكتب الأمتار والسعر، وبعد الحفظ بتنقص الأمتار من المخزون أوتوماتيك.</div>
+  </div>
 
-  <form id="saleForm" class="formbox" autocomplete="off">
-    <div class="row">
-      <div class="field" style="flex:2 1 260px">
-        <label class="f" for="sFabric">القماش</label>
-        <select id="sFabric" required></select>
-      </div>
-      <div class="field" style="flex:0 1 130px">
-        <label class="f" for="sMetres">الأمتار</label>
-        <input id="sMetres" type="number" step="0.25" min="0.25" value="1" required>
-      </div>
-      <div class="field" style="flex:0 1 140px">
-        <label class="f" for="sPrice">سعر المتر</label>
-        <input id="sPrice" type="number" step="1" min="0" required>
-      </div>
-      <div class="field" style="flex:0 1 120px">
-        <label class="f" for="sDisc">نسبة خصم %</label>
-        <input id="sDisc" type="number" step="1" min="0" max="100" value="0" placeholder="0">
-      </div>
-    </div>
-    <div class="row">
-      <div class="field" style="flex:1 1 220px">
-        <label class="f" for="sCustomer">العميل</label>
-        <select id="sCustomer"></select>
-      </div>
-      <div class="field" style="flex:1 1 220px">
-        <label class="f">طريقة الدفع</label>
-        <div class="btnbar" id="sMethods" style="gap:7px"></div>
-      </div>
-      <div class="field" id="paidWrap" style="flex:0 1 150px; display:none">
-        <label class="f" for="sPaid">المدفوع الآن</label>
-        <input id="sPaid" type="number" step="1" min="0" value="0">
-      </div>
-      <div class="field" style="flex:1 1 180px">
-        <label class="f" for="sNote">ملاحظات (اختياري)</label>
-        <input id="sNote" type="text" placeholder="مثال: جملة / خصم للعميل">
-      </div>
-    </div>
+  <form id="saleForm" class="sale-grid" autocomplete="off">
 
-    <div class="row" style="align-items:flex-end">
-      <div class="field" style="flex:0 0 auto; min-width:210px">
-        <div class="k muted small" id="sSubLine" style="display:none">قبل الخصم: <span id="sSubtotal" class="money">0</span> ج.م</div>
-        <div class="k muted small" id="sDiscLine" style="display:none">خصم <span id="sDiscPct">0</span>%: − <span id="sDiscAmt" class="money">0</span> ج.م</div>
-        <div class="k muted small" id="sPaidLine" style="display:none">المدفوع: <span id="sPaidOut" class="money">0</span> ج.م</div>
-        <div class="k muted small" id="sDueLine" style="display:none">الباقي: <span id="sDueOut" class="money">0</span> ج.م</div>
-        <div class="k muted small" id="sChangeLine" style="display:none">الباقي للعميل: <span id="sChangeOut" class="money">0</span> ج.م</div>
-        <div class="k muted small">الإجمالي بعد الخصم</div>
-        <div style="font-size:26px;font-weight:700;color:#8a6a26"><span id="sTotal" class="money">0</span> <small style="font-size:13px;color:#8b7f6b">ج.م</small></div>
-      </div>
-      <div class="field" style="flex:0 0 auto">
-        <div class="k muted small" id="sAvail">المتاح: —</div>
-      </div>
-      <div class="field" style="flex:1 1 240px; text-align:left">
-        <div class="btnbar" style="justify-content:flex-start;gap:8px">
-          <button class="btn primary" type="submit" style="min-width:170px">حفظ البيعة</button>
-          <button class="btn" type="button" id="btnPrintForm">طباعة الفاتورة</button>
+    <div class="sale-cards">
+
+      <div class="scard">
+        <div class="scard-h"><span class="dot dot-blue"></span>العميل</div>
+        <div class="field">
+          <label class="f" for="sCustomer">العميل</label>
+          <select id="sCustomer" class="in-lg"></select>
         </div>
-        <div class="small muted" id="formPrintHint" style="margin-top:6px">الطباعة بتحفظ البيعة الأول وبعدين تفتح نافذة الطباعة</div>
+        <div class="field">
+          <label class="f" for="sNote">ملاحظات (اختياري)</label>
+          <input id="sNote" class="in-lg" type="text" placeholder="مثال: جملة / خصم للعميل">
+        </div>
       </div>
+
+      <div class="scard">
+        <div class="scard-h"><span class="dot dot-gold"></span>القماش</div>
+        <div class="field" style="grid-column:1/-1">
+          <label class="f" for="sFabric">القماش</label>
+          <div class="fab-pick">
+            <span class="swatch" id="sSwatch" title="لون القماش"></span>
+            <select id="sFabric" class="in-lg" required></select>
+          </div>
+          <div class="avail" id="sAvail">المتاح: —</div>
+        </div>
+        <div class="tri">
+          <div class="field">
+            <label class="f" for="sMetres">الأمتار</label>
+            <input id="sMetres" class="in-lg num" type="number" step="0.25" min="0.25" value="1" required>
+          </div>
+          <div class="field">
+            <label class="f" for="sPrice">سعر المتر</label>
+            <input id="sPrice" class="in-lg num" type="number" step="1" min="0" required>
+          </div>
+          <div class="field">
+            <label class="f" for="sDisc">نسبة خصم %</label>
+            <input id="sDisc" class="in-lg num" type="number" step="1" min="0" max="100" value="0" placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="scard">
+        <div class="scard-h"><span class="dot dot-green"></span>الدفع</div>
+        <div class="field" style="grid-column:1/-1">
+          <label class="f">طريقة الدفع</label>
+          <div class="chips" id="sMethods"></div>
+        </div>
+        <div class="field" id="paidWrap" style="display:none;grid-column:1/-1">
+          <label class="f" for="sPaid">المدفوع الآن</label>
+          <input id="sPaid" class="in-lg num" type="number" step="1" min="0" value="0">
+        </div>
+        <div class="pay-hint" id="payHint">الدفع كامل — المبلغ كله بيتسجل مدفوع.</div>
+      </div>
+
     </div>
+
+    <aside class="scard sum">
+      <div class="sum-cap">الإجمالي بعد الخصم</div>
+      <div class="sum-total"><span id="sTotal" class="money">0</span><small>ج.م</small></div>
+      <div class="sum-lines">
+        <div class="sline" id="sSubLine" style="display:none"><span>قبل الخصم</span><b><span id="sSubtotal" class="money">0</span> ج.م</b></div>
+        <div class="sline disc" id="sDiscLine" style="display:none"><span>خصم <span id="sDiscPct">0</span>%</span><b>− <span id="sDiscAmt" class="money">0</span> ج.م</b></div>
+        <div class="sline" id="sPaidLine" style="display:none"><span>المدفوع</span><b><span id="sPaidOut" class="money">0</span> ج.م</b></div>
+        <div class="sline due" id="sDueLine" style="display:none"><span>الباقي</span><b><span id="sDueOut" class="money">0</span> ج.م</b></div>
+        <div class="sline change" id="sChangeLine" style="display:none"><span>الباقي للعميل</span><b><span id="sChangeOut" class="money">0</span> ج.م</b></div>
+      </div>
+      <div class="sum-actions">
+        <button class="btn primary big" type="submit">حفظ البيعة</button>
+        <button class="btn ghost big" type="button" id="btnPrintForm">طباعة الفاتورة</button>
+      </div>
+      <div class="hint" id="formPrintHint">الطباعة بتحفظ البيعة الأول وبعدين تفتح نافذة الطباعة</div>
+    </aside>
+
   </form>
 
   <div id="salePrintBar" class="printbar hidden"></div>
 
-  <h3 style="font-size:15.5px;color:#5a4d34;margin-bottom:8px">آخر 15 بيعة</h3>
+  <h3 class="sec-sub">آخر 15 بيعة</h3>
   <div id="saleList"></div>
 </section>
 
@@ -901,15 +965,45 @@ function renderSaleForm(){
 
 function renderMethods(){
   $('#sMethods').innerHTML = METHODS.map(m =>
-    '<button type="button" class="btn sm ' + (saleMethod === m ? 'primary' : 'ghost') + '" data-method="' + m + '">' + m + '</button>'
+    '<button type="button" class="chip' + (saleMethod === m ? ' on' : '') + '" data-method="' + m + '">' + m + '</button>'
   ).join('');
   $$('#sMethods [data-method]').forEach(b => b.addEventListener('click', () => { saleMethod = b.dataset.method; renderMethods(); calcSaleTotal(); }));
   const pw = document.getElementById('paidWrap');
   if (pw) pw.style.display = isCredit(saleMethod) ? '' : 'none';
+  const ph = document.getElementById('payHint');
+  if (ph){
+    ph.textContent = isCredit(saleMethod)
+      ? 'اكتب اللي العميل دفعه دلوقتي، والباقي يتحسب على حسابه. لو دفع أكتر من الإجمالي، الزيادة تتحسب باقي للعميل.'
+      : 'الدفع كامل — المبلغ كله بيتسجل مدفوع.';
+  }
 }
 
+const COLOR_HEX = [
+  ['اسود', '#1c1c1c'], ['سود', '#1c1c1c'], ['ابيض', '#f7f7f4'], ['أبيض', '#f7f7f4'], ['اوف وايت', '#f2efe6'],
+  ['كريمي', '#f0e3c8'], ['سكري', '#f3e8d2'], ['بيج', '#e3d3b3'], ['زيتي', '#6b7a3a'], ['اخضر', '#3f7d4a'],
+  ['أخضر', '#3f7d4a'], ['نبيتي', '#7b1f2b'], ['احمر', '#b0202a'], ['أحمر', '#b0202a'], ['بمبي', '#d24a7a'],
+  ['روزي', '#e0a3ac'], ['وردي', '#e0a3ac'], ['موف', '#8e6f9e'], ['بنفسجي', '#6b3fa0'], ['ازرق', '#2f5d8a'],
+  ['أزرق', '#2f5d8a'], ['كحلي', '#1f2a44'], ['تركواز', '#2f8f8a'], ['سماوي', '#8fc0dd'], ['اصفر', '#d8b53a'],
+  ['أصفر', '#d8b53a'], ['برتقالي', '#d1722a'], ['بني', '#6b4a2f'], ['جملي', '#a9793f'], ['رمادي', '#8b8b8b'],
+  ['فضي', '#c9c9c9'], ['ذهبي', '#c9a458'], ['فوشيا', '#b81a63'], ['لبني', '#a8c6df']
+];
+function colorHex(name){
+  const t = String(name || '').trim();
+  if (!t) return '';
+  for (const [k, hex] of COLOR_HEX){ if (t.includes(k)) return hex; }
+  return '';
+}
+function updateSwatch(f){
+  const el = document.getElementById('sSwatch');
+  if (!el) return;
+  const hex = f ? colorHex(f.color) : '';
+  el.style.background = hex || '#f0ece2';
+  el.style.borderStyle = hex ? 'solid' : 'dashed';
+  el.title = f && f.color ? f.color : 'لون القماش';
+}
 function onFabricChange(){
   const f = fabById($('#sFabric').value);
+  updateSwatch(f);
   if (f){
     $('#sPrice').value = num(f.price);
     $('#sAvail').textContent = 'المتاح من ' + f.name + ': ' + money(f.metres) + ' متر';
@@ -1009,7 +1103,7 @@ function renderSaleList(){
     list.map(s => '<tr>' +
       '<td class="num">' + s.no + '</td>' +
       '<td class="num">' + fmtDateShort(s.date) + ' ' + timeOf(s.date) + '</td>' +
-      '<td>' + esc(s.fabricName) + (s.color ? ' <span class="muted small">— ' + esc(s.color) + '</span>' : '') + '</td>' +
+      '<td><span class="fab-cell"><span class="swatch sm" style="background:' + (colorHex(s.color) || '#f0ece2') + '"></span>' + esc(s.fabricName) + (s.color ? ' <span class="muted small">— ' + esc(s.color) + '</span>' : '') + '</span></td>' +
       '<td class="num">' + money(s.metres) + '</td>' +
       '<td class="num">' + money(s.price) + '</td>' +
       '<td class="num"><b>' + money(s.total) + '</b>' + (num(s.discountPct) > 0 ? '<div class="muted small">خصم ' + pctTxt(s.discountPct) + '% (−' + money(s.discount) + ')</div>' : '') + '</td>' +
