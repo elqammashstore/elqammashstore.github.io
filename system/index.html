@@ -191,7 +191,7 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .sale-head .hint{margin:0;font-size:11.5px}
 #saleForm{display:grid;gap:8px;align-items:stretch}
 .sale-top{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:8px;align-items:stretch}
-.sale-pay{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:8px;align-items:stretch}
+.sale-pay{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:8px;align-items:start}
 
 .scard{background:#fffdf8;border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);padding:0 9px 9px;display:grid;grid-template-columns:1fr;gap:7px;align-content:start}
 .scard-h{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:800;font-size:12px;margin:0 -9px 1px;padding:4px 9px;border-bottom:1px solid transparent;border-radius:10px 10px 0 0;letter-spacing:.2px}
@@ -238,9 +238,10 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 #sMethods .chip:hover{filter:brightness(1.06)}
 #sMethods .chip.on{filter:brightness(.76);box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(46,40,32,.85)}
 #sPaid{min-height:52px;font-size:20px;font-weight:800;border-radius:9px}
-.scard.green{grid-template-rows:auto auto minmax(0,1fr)}
-.scard.green #paidWrap{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
-.scard.green #sPaid{height:100%;max-height:150px;min-height:52px;font-size:32px;font-weight:800;text-align:center;letter-spacing:.5px}
+.scard.green{align-self:start}
+.scard.green #paidWrap{display:flex;align-items:center;gap:8px;min-height:0}
+.scard.green #paidWrap label.f{margin:0;white-space:nowrap;font-size:12px}
+.scard.green #sPaid{flex:1 1 auto;min-width:0;height:44px;min-height:44px;font-size:20px;font-weight:800;text-align:left;letter-spacing:.5px;padding:0 10px;border-radius:9px}
 
 /* الإجمالي */
 .sum{grid-template-columns:1fr;background:linear-gradient(180deg,#fdf7e8,#fbf0d5);border:1.5px solid var(--gold2);padding:7px 10px 8px;gap:5px}
@@ -264,7 +265,7 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 #saleList table.t td{padding:3px 8px;white-space:nowrap}
 #saleList .btn.sm{padding:2px 9px;font-size:11.5px;min-height:0;border-radius:7px;line-height:1.5}
 @media (min-width:900px){
-  #saleForm{min-height:calc(100vh - 170px);max-height:660px;grid-template-rows:auto minmax(0,1fr)}
+  #saleForm{min-height:calc(100vh - 170px);max-height:660px;grid-template-rows:auto auto;align-content:start}
 }
 @media (max-width:900px){
   .sale-top{grid-template-columns:1fr}
