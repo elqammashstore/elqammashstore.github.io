@@ -349,6 +349,12 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
   #printRoot{display:block !important;position:static !important;pointer-events:none}
   #printRoot .rcp{box-shadow:none !important;border:0 !important;padding:0}
 }
+
+#syncChip{font:inherit;font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid #d0d5dd;background:#f9fafb;color:#475467;cursor:pointer;white-space:nowrap}
+#syncChip.ok{color:#067647;border-color:#abefc6;background:#ecfdf3}
+#syncChip.busy{color:#b54708;border-color:#fedf89;background:#fffaeb}
+#syncChip.err{color:#b42318;border-color:#fecdca;background:#fef3f2}
+#syncChip.off{color:#475467;border-color:#d0d5dd;background:#f9fafb}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#f6efe0">
@@ -366,6 +372,7 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
     <b id="hdrDate">—</b>
     <span id="hdrTime">—</span>
   </div>
+  <button id="syncChip" type="button" class="syncchip">مزامنة</button>
 </header>
 
 <nav class="tabs" id="tabs">
@@ -2283,6 +2290,312 @@ function init(){
 }
 
 init();
+
+/* ============================================================
+   المزامنة بين الكمبيوتر والموبايل (Firebase Firestore)
+   الجهاز هو المصدر الأساسي: الحفظ بيحصل على الجهاز فورًا،
+   والتغييرات بتستنى النت وتروح لوحدها أول ما يرجع.
+   ============================================================ */
+const SYNC_CFG = {
+  apiKey: "AIzaSyCL4e2_u8i80IFXi1awR9DJXJQ3devQPY4",
+  projectId: "elqammash-shopelqammash-shop",
+  shopId: "elqammash-main"
+};
+const SYNC_AUTH_KEY   = 'elqammash-sync-auth';
+const SYNC_KNOWN_KEY  = 'elqammash-sync-known';
+const SYNC_QUEUE_KEY  = 'elqammash-sync-queue';
+const SYNC_CURSOR_KEY = 'elqammash-sync-cursor';
+const SYNC_DEV_KEY    = 'elqammash-sync-dev';
+const SYNC_COLS = ['fabrics','customers','sales','payments','expenses'];
+
+const syncState = { auth:null, known:{}, queue:[], cursor:'', dev:'', busy:false, err:'', lastOk:0 };
+let syncApplying = false;
+
+function syncLoad(){
+  try{
+    syncState.auth   = JSON.parse(localStorage.getItem(SYNC_AUTH_KEY) || 'null');
+    syncState.known  = JSON.parse(localStorage.getItem(SYNC_KNOWN_KEY) || '{}');
+    syncState.queue  = JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || '[]');
+    syncState.cursor = localStorage.getItem(SYNC_CURSOR_KEY) || '';
+    syncState.dev    = localStorage.getItem(SYNC_DEV_KEY) || '';
+  }catch(e){}
+  if (!syncState.dev){
+    syncState.dev = 'd' + Math.random().toString(36).slice(2,10);
+    try{ localStorage.setItem(SYNC_DEV_KEY, syncState.dev); }catch(e){}
+  }
+}
+function syncPersist(){
+  try{
+    localStorage.setItem(SYNC_KNOWN_KEY, JSON.stringify(syncState.known));
+    localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(syncState.queue));
+    localStorage.setItem(SYNC_CURSOR_KEY, syncState.cursor);
+    if (syncState.auth) localStorage.setItem(SYNC_AUTH_KEY, JSON.stringify(syncState.auth));
+    else localStorage.removeItem(SYNC_AUTH_KEY);
+  }catch(e){}
+}
+
+/* بصمة كل سجل — نقارن آخر حالة عرفناها بالحالة الحالية */
+function syncSnap(){
+  const map = {};
+  SYNC_COLS.forEach(col => (DB[col] || []).forEach(r => {
+    if (r && r.id) map[col + '/' + r.id] = JSON.stringify(r);
+  }));
+  map['meta/nextNo'] = String(DB.nextNo || 1);
+  return map;
+}
+function syncAfterSave(){
+  if (syncApplying) return;
+  const now = syncSnap();
+  const ops = [];
+  Object.keys(now).forEach(k => {
+    if (syncState.known[k] !== now[k]){
+      const p = k.split('/');
+      ops.push({ k:k, col:p[0], id:p[1], json:now[k], del:false, ct:Date.now() });
+    }
+  });
+  Object.keys(syncState.known).forEach(k => {
+    if (!(k in now)){
+      const p = k.split('/');
+      ops.push({ k:k, col:p[0], id:p[1], json:'', del:true, ct:Date.now() });
+    }
+  });
+  syncState.known = now;
+  if (ops.length){
+    ops.forEach(o => { syncState.queue = syncState.queue.filter(q => q.k !== o.k); syncState.queue.push(o); });
+    syncPersist();
+    syncKick(1200);
+  }
+}
+
+/* ---------- الشبكة ---------- */
+function syncBase(){
+  return 'https://firestore.googleapis.com/v1/projects/' + SYNC_CFG.projectId +
+         '/databases/(default)/documents/shops/' + SYNC_CFG.shopId;
+}
+function syncDocName(col, id){
+  return 'projects/' + SYNC_CFG.projectId + '/databases/(default)/documents/shops/' +
+         SYNC_CFG.shopId + '/recs/' + encodeURIComponent(col + '~' + id);
+}
+async function syncToken(){
+  if (!syncState.auth) return null;
+  if (Date.now() < (syncState.auth.exp - 120000)) return syncState.auth.idToken;
+  const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + SYNC_CFG.apiKey, {
+    method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'grant_type=refresh_token&refresh_token=' + encodeURIComponent(syncState.auth.refreshToken)
+  });
+  const d = await r.json();
+  if (!r.ok){ syncState.auth = null; syncPersist(); throw new Error('الجلسة انتهت، سجّل دخول تاني'); }
+  syncState.auth.idToken = d.id_token;
+  syncState.auth.refreshToken = d.refresh_token;
+  syncState.auth.exp = Date.now() + (parseInt(d.expires_in, 10) || 3600) * 1000;
+  syncPersist();
+  return syncState.auth.idToken;
+}
+async function syncSignIn(email, password){
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + SYNC_CFG.apiKey, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ email:email, password:password, returnSecureToken:true })
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(syncAuthMsg(d && d.error && d.error.message));
+  syncState.auth = { idToken:d.idToken, refreshToken:d.refreshToken, uid:d.localId,
+                     exp: Date.now() + (parseInt(d.expiresIn, 10) || 3600) * 1000 };
+  syncPersist();
+  syncKick(200);
+}
+function syncAuthMsg(code){
+  if (code === 'EMAIL_NOT_FOUND' || code === 'INVALID_LOGIN_CREDENTIALS' || code === 'INVALID_PASSWORD') return 'الإيميل أو كلمة السر غلط';
+  if (code === 'TOO_MANY_ATTEMPTS_TRY_LATER') return 'محاولات كتير، استنى شوية';
+  if (code === 'USER_DISABLED') return 'الحساب موقوف';
+  return 'مش قادر أدخل: ' + (code || 'خطأ');
+}
+
+async function syncPush(){
+  if (!syncState.auth || !syncState.queue.length) return;
+  const token = await syncToken();
+  const chunk = syncState.queue.slice(0, 200);
+  const writes = chunk.map(o => ({
+    update: { name: syncDocName(o.col, o.id), fields: {
+      col:  { stringValue: o.col },
+      rid:  { stringValue: o.id },
+      json: { stringValue: o.json || '' },
+      del:  { booleanValue: !!o.del },
+      ct:   { integerValue: String(o.ct || Date.now()) },
+      dev:  { stringValue: syncState.dev }
+    }},
+    updateMask: { fieldPaths: ['col','rid','json','del','ct','dev'] },
+    updateTransforms: [{ fieldPath:'modifiedAt', setToServerValue:'REQUEST_TIME' }]
+  }));
+  const r = await fetch('https://firestore.googleapis.com/v1/projects/' + SYNC_CFG.projectId +
+                        '/databases/(default)/documents:commit', {
+    method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + token},
+    body: JSON.stringify({ writes: writes })
+  });
+  if (!r.ok){
+    const t = await r.text();
+    if (r.status === 403) throw new Error('مش مسموح للمزامنة على الحساب ده');
+    if (r.status === 401){ syncState.auth = null; syncPersist(); throw new Error('الجلسة انتهت، سجّل دخول تاني'); }
+    throw new Error('الرفع فشل (' + r.status + ')');
+  }
+  const done = chunk.map(o => o.k);
+  syncState.queue = syncState.queue.filter(q => done.indexOf(q.k) < 0);
+  syncPersist();
+}
+
+function syncApplyDoc(fields){
+  if (!fields || !fields.col || !fields.rid) return;
+  const col = fields.col.stringValue, rid = fields.rid.stringValue;
+  const del = !!(fields.del && fields.del.booleanValue);
+  const json = (fields.json && fields.json.stringValue) || '';
+  const k = col + '/' + rid;
+  if (col === 'meta'){
+    if (rid === 'nextNo'){
+      const v = Math.max(1, num(json));
+      if (v > num(DB.nextNo)) DB.nextNo = v;
+      syncState.known[k] = String(DB.nextNo);
+    }
+    return;
+  }
+  const arr = DB[col];
+  if (!Array.isArray(arr)) return;
+  const idx = arr.findIndex(r => r && r.id === rid);
+  if (del){
+    if (idx >= 0) arr.splice(idx, 1);
+    delete syncState.known[k];
+    return;
+  }
+  let rec = null;
+  try{ rec = JSON.parse(json); }catch(e){ return; }
+  if (!rec || !rec.id) return;
+  if (idx >= 0) arr[idx] = rec; else arr.push(rec);
+  syncState.known[k] = json;
+}
+
+async function syncPull(){
+  if (!syncState.auth) return;
+  const token = await syncToken();
+  const q = { from: [{ collectionId:'recs' }],
+              orderBy: [{ field:{ fieldPath:'modifiedAt' }, direction:'ASCENDING' }],
+              limit: 500 };
+  if (syncState.cursor){
+    q.where = { fieldFilter: { field:{ fieldPath:'modifiedAt' }, op:'GREATER_THAN',
+                               value:{ timestampValue: syncState.cursor } } };
+  }
+  const r = await fetch(syncBase() + ':runQuery', {
+    method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + token},
+    body: JSON.stringify({ structuredQuery: q })
+  });
+  if (!r.ok){
+    if (r.status === 401){ syncState.auth = null; syncPersist(); throw new Error('الجلسة انتهت، سجّل دخول تاني'); }
+    throw new Error('التحميل فشل (' + r.status + ')');
+  }
+  const items = await r.json();
+  let touched = 0, maxMod = syncState.cursor;
+  (items || []).forEach(it => {
+    if (!it || !it.document) return;
+    syncApplyDoc(it.document.fields);
+    const um = it.document.updateTime;
+    if (um && (!maxMod || um > maxMod)) maxMod = um;
+    touched++;
+  });
+  if (touched){
+    syncState.cursor = maxMod;
+    syncPersist();
+    syncApplying = true;
+    try{ save(); }catch(e){}
+    syncApplying = false;
+    try{ if (typeof currentTab !== 'undefined' && currentTab) goto(currentTab); }catch(e){}
+  }
+}
+
+let syncTimer = null;
+function syncKick(delay){
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncCycle, delay || 1500);
+}
+async function syncCycle(){
+  if (syncState.busy) return;
+  if (!syncState.auth){ syncPaint(); return; }
+  if (!navigator.onLine){ syncPaint(); return; }
+  syncState.busy = true; syncPaint();
+  try{
+    await syncPush();
+    await syncPull();
+    syncState.err = '';
+    syncState.lastOk = Date.now();
+  }catch(e){
+    syncState.err = (e && e.message) ? e.message : 'خطأ في المزامنة';
+  }
+  syncState.busy = false;
+  syncPaint();
+  if (syncState.queue.length && navigator.onLine) syncKick(5000);
+}
+
+/* ---------- الشريط الصغير ---------- */
+function syncPaint(){
+  const el = $('#syncChip');
+  if (!el) return;
+  let txt = 'مزامنة', cls = '';
+  if (!syncState.auth){ txt = 'دخول للمزامنة'; cls = 'off'; }
+  else if (!navigator.onLine){ txt = 'مش متصل' + (syncState.queue.length ? ' · ' + syncState.queue.length : ''); cls = 'off'; }
+  else if (syncState.busy){ txt = 'بيزامن…'; cls = 'busy'; }
+  else if (syncState.err){ txt = 'مشكلة في المزامنة'; cls = 'err'; }
+  else if (syncState.queue.length){ txt = 'مستني النت · ' + syncState.queue.length; cls = 'busy'; }
+  else { txt = 'متزامن'; cls = 'ok'; }
+  el.textContent = txt;
+  el.className = 'syncchip ' + cls;
+  el.title = syncState.err || '';
+}
+
+function syncOpen(){
+  if (syncState.auth && !syncState.err){
+    openModal('<h3>المزامنة</h3>' +
+      '<p class="muted" style="font-size:12.5px;line-height:1.7">متزامن مع حسابك. أي بيعة على الجهاز بتظهر على الموبايل، وأي بيعة على الموبايل بتظهر هنا، أول ما النت يبقى موجود.</p>' +
+      '<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" id="syOut">خروج من المزامنة</button><button class="btn" data-close>تمام</button></div>');
+    $('#syOut').addEventListener('click', () => {
+      syncState.auth = null; syncPersist(); closeModal(); syncPaint();
+    });
+    return;
+  }
+  openModal('<h3>تسجيل الدخول للمزامنة</h3>' +
+    '<p class="muted" style="font-size:12.5px;line-height:1.7">بإيميلك ' + 'melgafary94@gmail.com' + ' وكلمة السر اللي جاتلك. مرة واحدة على كل جهاز.</p>' +
+    '<input id="syPass" type="password" autocomplete="current-password" placeholder="كلمة السر" style="width:100%;padding:10px 12px;border:1px solid #d0d5dd;border-radius:10px;font:inherit;margin-top:6px">' +
+    '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="syGo">دخول</button><button class="btn ghost" data-close>إلغاء</button></div>' +
+    '<p id="syErr" class="muted" style="color:#b42318;font-size:12.5px;margin-top:8px"></p>');
+  $('#modal').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
+  const go = async () => {
+    const p = $('#syPass').value;
+    if (!p) return;
+    $('#syGo').disabled = true;
+    try{
+      await syncSignIn('melgafary94@gmail.com', p);
+      closeModal(); syncPaint(); syncKick(200);
+    }catch(e){
+      $('#syErr').textContent = (e && e.message) ? e.message : 'مش قادر أدخل';
+      $('#syGo').disabled = false;
+    }
+  };
+  $('#syGo').addEventListener('click', go);
+  $('#syPass').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  setTimeout(() => { const p = $('#syPass'); if (p) p.focus(); }, 60);
+}
+
+/* ---------- التشغيل ---------- */
+(function syncBoot(){
+  syncLoad();
+  const _save = save;
+  save = function(){ _save(); try{ syncAfterSave(); }catch(e){} };
+  const chip = $('#syncChip');
+  if (chip) chip.addEventListener('click', syncOpen);
+  window.addEventListener('online', () => { syncPaint(); syncKick(600); });
+  window.addEventListener('offline', syncPaint);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncKick(800); });
+  setInterval(() => { if (!document.hidden && navigator.onLine) syncCycle(); }, 60000);
+  syncPaint();
+  try{ syncAfterSave(); }catch(e){}
+  syncKick(2500);
+})();
+
 </script>
 </body>
 </html>
