@@ -346,6 +346,7 @@ table.rcp-items .c-fab{width:32%}
         <div class="k muted small" id="sDiscLine" style="display:none">خصم <span id="sDiscPct">0</span>%: − <span id="sDiscAmt" class="money">0</span> ج.م</div>
         <div class="k muted small" id="sPaidLine" style="display:none">المدفوع: <span id="sPaidOut" class="money">0</span> ج.م</div>
         <div class="k muted small" id="sDueLine" style="display:none">الباقي: <span id="sDueOut" class="money">0</span> ج.م</div>
+        <div class="k muted small" id="sChangeLine" style="display:none">الباقي للعميل: <span id="sChangeOut" class="money">0</span> ج.م</div>
         <div class="k muted small">الإجمالي بعد الخصم</div>
         <div style="font-size:26px;font-weight:700;color:#8a6a26"><span id="sTotal" class="money">0</span> <small style="font-size:13px;color:#8b7f6b">ج.م</small></div>
       </div>
@@ -355,9 +356,9 @@ table.rcp-items .c-fab{width:32%}
       <div class="field" style="flex:1 1 240px; text-align:left">
         <div class="btnbar" style="justify-content:flex-start;gap:8px">
           <button class="btn primary" type="submit" style="min-width:170px">حفظ البيعة</button>
-          <button class="btn" type="button" id="btnPrintForm" disabled>طباعة الفاتورة</button>
+          <button class="btn" type="button" id="btnPrintForm">طباعة الفاتورة</button>
         </div>
-        <div class="small muted" id="formPrintHint" style="margin-top:6px">مفيش بيعة محفوظة للطباعة</div>
+        <div class="small muted" id="formPrintHint" style="margin-top:6px">الطباعة بتحفظ البيعة الأول وبعدين تفتح نافذة الطباعة</div>
       </div>
     </div>
   </form>
@@ -645,6 +646,7 @@ function normalize(d){
     discountPct: num(s.discountPct), discount: num(s.discount),
     paid: s.paid != null ? num(s.paid) : (num(s.due) > 0.0001 ? r2(num(s.total) - num(s.due)) : (isCredit(s.method || 'كاش') ? 0 : num(s.total))),
     due: s.due != null ? num(s.due) : (isCredit(s.method || 'كاش') ? num(s.total) : 0),
+    change: num(s.change),
     total: num(s.total), cost: num(s.cost), profit: num(s.profit),
     customerId: s.customerId || '', customerName: s.customerName || '',
     method: s.method || 'كاش', note: s.note || ''
@@ -894,7 +896,6 @@ function renderSaleForm(){
 
   renderMethods();
   onFabricChange();
-  updateFormPrintBtn();
   renderSaleList();
 }
 
@@ -926,8 +927,10 @@ function saleCalc(){
   const total = r2(sub - disc);
   const credit = isCredit(saleMethod);
   const paidRaw = num($('#sPaid') ? $('#sPaid').value : 0);
-  const paid = credit ? Math.min(total, Math.max(0, paidRaw)) : total;
-  return { m, p, pct, sub, disc, total, credit, paid, paidRaw, due: r2(total - paid) };
+  const paid = credit ? Math.max(0, paidRaw) : total;
+  const owed = Math.max(0, r2(total - paid));
+  const change = Math.max(0, r2(paid - total));
+  return { m, p, pct, sub, disc, total, credit, paid, paidRaw, owed, change, due: owed };
 }
 function calcSaleTotal(){
   const c = saleCalc();
@@ -938,10 +941,11 @@ function calcSaleTotal(){
   $('#sDiscLine').style.display = c.pct > 0 ? '' : 'none';
   $('#sTotal').textContent = money(c.total);
   $('#sPaidOut').textContent = money(c.paid);
-  $('#sDueOut').textContent = money(c.due);
+  $('#sDueOut').textContent = money(c.owed);
+  $('#sChangeOut').textContent = money(c.change);
   $('#sPaidLine').style.display = c.credit ? '' : 'none';
-  $('#sDueLine').style.display = c.credit ? '' : 'none';
-  updateFormPrintBtn();
+  $('#sDueLine').style.display = (c.credit && c.change <= 0) ? '' : 'none';
+  $('#sChangeLine').style.display = (c.credit && c.change > 0) ? '' : 'none';
 }
 $('#sFabric').addEventListener('change', onFabricChange);
 $('#sMetres').addEventListener('input', calcSaleTotal);
@@ -957,30 +961,30 @@ $('#saleForm').addEventListener('submit', e => {
   const price  = num($('#sPrice').value);
   if (!(metres > 0)) return toast('اكتب عدد الأمتار', 'err');
   if (metres > num(f.metres) + 1e-9) return toast('المتاح من ' + f.name + ' ' + money(f.metres) + ' متر بس', 'err');
-  if (price < 0) return toast('السعر مش صح', 'err');
+  if (!(price > 0)) return toast('اكتب سعر المتر', 'err');
 
   const custId = $('#sCustomer').value;
   const cust = custId ? custById(custId) : null;
   if (isCredit(saleMethod) && !cust) return toast('البيع على الحساب لازم يكون لعميل مسجل', 'err');
 
   const c = saleCalc();
-  if (c.credit && c.paidRaw > c.total + 0.0001) return toast('المدفوع أكبر من الإجمالي (' + money(c.total) + ' ج.م)', 'err');
   const total = c.total;
   const cost  = r2(metres * num(f.cost));
   const sale = {
     id: uid('s'), no: DB.nextNo++, date: Date.now(),
     fabricId: f.id, fabricName: f.name, color: f.color,
     metres, price, subtotal: c.sub, discountPct: c.pct, discount: c.disc,
-    total, paid: r2(c.paid), due: c.due, cost, profit: r2(total - cost),
+    total, paid: r2(c.paid), due: c.owed, change: c.change, cost, profit: r2(total - cost),
     customerId: cust ? cust.id : '', customerName: cust ? cust.name : '',
     method: saleMethod, note: $('#sNote').value.trim()
   };
   f.metres = r2(num(f.metres) - metres);
   if (cust && isCredit(saleMethod)){
-    cust.balance = r2(num(cust.balance) + total - c.paid);
-    if (c.paid > 0){
+    cust.balance = r2(num(cust.balance) + c.owed);
+    const toAccount = Math.min(r2(c.paid), total);
+    if (toAccount > 0){
       DB.payments.push({ id: uid('p'), date: sale.date, customerId: cust.id, customerName: cust.name,
-        amount: r2(c.paid), method: 'كاش', note: 'دفعة مع البيعة رقم ' + sale.no });
+        amount: toAccount, method: 'كاش', note: 'دفعة مع البيعة رقم ' + sale.no });
     }
   }
   DB.sales.push(sale);
@@ -991,11 +995,12 @@ $('#saleForm').addEventListener('submit', e => {
   $('#sDisc').value = 0;
   $('#sPaid').value = 0;
   calcSaleTotal();
-  lastPrintSaleId = sale.id;
+  lastAutoSavedId = sale.id;
   toast('تم حفظ البيعة رقم ' + sale.no + ' — ' + money(total) + ' ج.م', 'ok');
   showPrintBar(sale);
   renderSaleForm();
   renderHome();
+  if (printAfterSave){ printAfterSave = false; openPrintModal(sale.id); }
 });
 
 function renderSaleList(){
@@ -1676,7 +1681,8 @@ function salePaid(s){
   if (s.paid != null) return num(s.paid);
   return isCredit(s.method) ? 0 : num(s.total);
 }
-function saleDue(s){ return r2(num(s.total) - salePaid(s)); }
+function saleDue(s){ return Math.max(0, r2(num(s.total) - salePaid(s))); }
+function saleChange(s){ return Math.max(0, r2(salePaid(s) - num(s.total))); }
 
 const RCP_LOGO = 'data:image/png;base64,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';
 const RCP_TEL = '0109 874 3122';
@@ -1719,7 +1725,9 @@ function receiptHTML(s, paper){
         : '') +
       '<div class="ln big"><span>الإجمالي</span><span>' + money(s.total) + ' ج.م</span></div>' +
       '<div class="ln"><span>المدفوع</span><span>' + money(paid) + ' ج.م</span></div>' +
-      '<div class="ln"><span>الباقي</span><span>' + money(due) + ' ج.م</span></div>' +
+      (saleChange(s) > 0
+        ? '<div class="ln"><span>الباقي للعميل</span><span>' + money(saleChange(s)) + ' ج.م</span></div>'
+        : '<div class="ln"><span>الباقي</span><span>' + money(due) + ' ج.م</span></div>') +
     '</div>' +
     '<div class="rcp-foot">شكراً لتعاملكم مع القمّاش</div>' +
   '</div>';
@@ -1776,43 +1784,18 @@ function openPrintModal(saleId){
   draw();
 }
 
-let lastPrintSaleId = null;
+let lastAutoSavedId = null;
+let printAfterSave = false;
 
-function newestSale(){
-  if (!DB.sales.length) return null;
-  return DB.sales.slice().sort((a,b) => b.date - a.date)[0];
-}
-
-function formDirty(s){
-  if (!s) return false;
-  const same = (a, b) => String(num(a)) === String(num(b));
-  return !same($('#sMetres').value, s.metres) ||
-         !same($('#sPrice').value, s.price) ||
-         !same($('#sDisc').value, s.discountPct) ||
-         ($('#sFabric').value || '') !== (s.fabricId || '') ||
-         ($('#sCustomer').value || '') !== (s.customerId || '');
-}
-
-function updateFormPrintBtn(){
-  const btn = document.getElementById('btnPrintForm');
-  const hint = document.getElementById('formPrintHint');
-  if (!btn || !hint) return;
-  const s = lastPrintSaleId ? DB.sales.find(x => x.id === lastPrintSaleId) : null;
-  if (!s){
-    btn.disabled = true;
-    hint.className = 'small muted';
-    hint.textContent = 'مفيش بيعة محفوظة للطباعة';
-    return;
-  }
-  btn.disabled = false;
-  if (formDirty(s)){
-    hint.className = 'small hint-warn';
-    hint.textContent = 'الطباعة لآخر بيعة محفوظة — #' + s.no + ' (' + money(s.total) + ' ج.م). البيعة اللي في الفورم لسه متحفظتش.';
-  } else {
-    hint.className = 'small muted';
-    hint.textContent = 'الطباعة لآخر بيعة محفوظة — #' + s.no + ' (' + money(s.total) + ' ج.م)';
-  }
-}
+/* أي تعديل في الفورم معناها إنه بيبدأ بيعة جديدة، فالزرار يرجع يشتغل */
+['sMetres','sPrice','sDisc','sNote'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => { lastAutoSavedId = null; });
+});
+['sFabric','sCustomer'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('change', () => { lastAutoSavedId = null; });
+});
 
 function showPrintBar(sale){
   const bar = document.getElementById('salePrintBar');
@@ -1827,8 +1810,22 @@ document.addEventListener('click', e => {
   const pb = e.target.closest('#btnPrintForm');
   if (pb){
     e.preventDefault();
-    if (lastPrintSaleId) openPrintModal(lastPrintSaleId);
-    else toast('مفيش بيعة محفوظة للطباعة', 'err');
+    if (pb.disabled) return;
+    if (lastAutoSavedId){
+      toast('البيعة اللي فاتت اتحفظت خلاص — عدّل الفورم لو عايز تسجل بيعة جديدة، أو اطبعها من زرار الطباعة اللي تحت', 'err');
+      return;
+    }
+    const before = DB.sales.length;
+    const label = pb.textContent;
+    pb.disabled = true;
+    pb.textContent = 'جاري الحفظ…';
+    printAfterSave = true;
+    try { $('#saleForm').requestSubmit(); }
+    finally {
+      if (DB.sales.length === before) printAfterSave = false;
+      pb.disabled = false;
+      pb.textContent = label;
+    }
     return;
   }
   const b = e.target.closest('[data-printsale]');
@@ -1844,8 +1841,6 @@ function init(){
     $('main').prepend(b);
   }
   load();
-  const ns = newestSale();
-  lastPrintSaleId = ns ? ns.id : null;
   if ('serviceWorker' in navigator && location.protocol === 'https:'){
     navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
   }
