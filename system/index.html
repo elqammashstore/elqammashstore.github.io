@@ -2308,9 +2308,10 @@ const SYNC_QUEUE_KEY  = 'elqammash-sync-queue';
 const SYNC_CURSOR_KEY = 'elqammash-sync-cursor';
 const SYNC_DEV_KEY    = 'elqammash-sync-dev';
 const SYNC_SNAP_KEY   = 'elqammash-presync-snapshot';
+const SYNC_STATE_KEY  = 'elqammash-sync-state';
 const SYNC_COLS = ['fabrics','customers','sales','payments','expenses'];
 
-const syncState = { auth:null, known:{}, queue:[], cursor:'', dev:'', busy:false, err:'', lastOk:0, pushedOk:false };
+const syncState = { auth:null, known:{}, queue:[], cursor:'', dev:'', busy:false, err:'', lastOk:0, pushedOk:false, firstPullDone:false };
 let syncApplying = false;
 let syncFirstRun = false;
 
@@ -2321,6 +2322,8 @@ function syncLoad(){
     syncState.queue  = JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || '[]');
     syncState.cursor = localStorage.getItem(SYNC_CURSOR_KEY) || '';
     syncState.dev    = localStorage.getItem(SYNC_DEV_KEY) || '';
+    const st = JSON.parse(localStorage.getItem(SYNC_STATE_KEY) || '{}');
+    syncState.firstPullDone = !!st.firstPullDone;
   }catch(e){}
   if (!syncState.dev){
     syncState.dev = 'd' + Math.random().toString(36).slice(2,10);
@@ -2332,6 +2335,7 @@ function syncPersist(){
     localStorage.setItem(SYNC_KNOWN_KEY, JSON.stringify(syncState.known));
     localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(syncState.queue));
     localStorage.setItem(SYNC_CURSOR_KEY, syncState.cursor);
+    localStorage.setItem(SYNC_STATE_KEY, JSON.stringify({ firstPullDone: !!syncState.firstPullDone }));
     if (syncState.auth) localStorage.setItem(SYNC_AUTH_KEY, JSON.stringify(syncState.auth));
     else localStorage.removeItem(SYNC_AUTH_KEY);
   }catch(e){}
@@ -2458,12 +2462,17 @@ async function syncPushAll(){
   return syncState.pushedOk;
 }
 
-/* التنزيل بيضيف ويعدّل بس. عمره ما بيمسح سجل موجود على الجهاز. */
-function syncApplyDoc(fields){
+/* التنزيل بيضيف ويعدّل دايمًا. المسح بيتطبق بشروط:
+   - الجهاز يكون خلّص مزامنة ناجحة قبل كده (أول مزامنة عمرها ما بتمسح)
+   - يكون فيه سجل محلي فعلًا
+   - والسجل المحلي مايكونش اتعدّل عندنا بعد آخر مزامنة (تعديلنا أحدث فيكسب)
+   - والحذف جاي من جهاز تاني */
+function syncApplyDoc(fields, deletionsAllowed){
   if (!fields || !fields.col || !fields.rid) return;
   const col = fields.col.stringValue, rid = fields.rid.stringValue;
   const del = !!(fields.del && fields.del.booleanValue);
   const json = (fields.json && fields.json.stringValue) || '';
+  const from = (fields.dev && fields.dev.stringValue) || '';
   const k = col + '/' + rid;
   if (col === 'meta'){
     if (rid === 'nextNo'){
@@ -2477,8 +2486,13 @@ function syncApplyDoc(fields){
   if (!Array.isArray(arr)) return;
   const idx = arr.findIndex(r => r && r.id === rid);
   if (del){
-    /* محذوف على جهاز تاني: بنسيبه هنا زي ما هو، مفيش مسح محلي */
-    if (idx >= 0) return;
+    if (!deletionsAllowed) return;          /* أول مزامنة: مفيش مسح */
+    if (from && from === syncState.dev) return;
+    if (idx < 0) return;                    /* مفيش سجل محلي أصلًا */
+    const local = JSON.stringify(arr[idx]);
+    if (syncState.known[k] !== local) return; /* عندنا تعديل محلي أحدث: بيكسب */
+    arr.splice(idx, 1);
+    delete syncState.known[k];
     return;
   }
   if (!json) return;
@@ -2521,16 +2535,17 @@ async function syncPull(){
   const items = await r.json();
   let touched = 0, maxMod = syncState.cursor;
   syncSnapshotBeforePull();
+  const deletionsAllowed = !!syncState.firstPullDone;
   (items || []).forEach(it => {
     if (!it || !it.document) return;
-    const before = JSON.stringify(DB[((it.document.fields||{}).col||{}).stringValue] || []);
-    syncApplyDoc(it.document.fields);
+    syncApplyDoc(it.document.fields, deletionsAllowed);
     const um = it.document.updateTime;
     if (um && (!maxMod || um > maxMod)) maxMod = um;
     touched++;
   });
   if (touched){
     syncState.cursor = maxMod;
+    syncState.firstPullDone = true;
     syncPersist();
     syncApplying = true;
     try{ save(); }catch(e){}
