@@ -1223,12 +1223,19 @@ saleLinesBox.addEventListener('input', e => {
   const t = e.target;
   if (t.classList.contains('ln-fab-txt')){
     const i = +t.dataset.i;
+    const hadPick = !!saleRows[i].fabricId;
     saleRows[i].text = t.value;
     saleRows[i].fabricId = '';           /* الكتابة لوحدها مش اختيار */
     const sw = t.closest('.sline-row').querySelector('.swatch');
     if (sw){ sw.style.background = '#f0ece2'; sw.style.borderStyle = 'dashed'; }
     const x = t.closest('.cbx').querySelector('.cbx-x');
     if (x) x.remove();
+    /* لما الاختيار يتلغي، سعر المتر بيروح معاه — الأمتار بتفضل لأنه هو اللي كتبها */
+    if (hadPick){
+      saleRows[i].price = '';
+      const pin = t.closest('.sline-row').querySelector('.ln-p');
+      if (pin) pin.value = '';
+    }
     cbxOpen(i, t.value);
     calcSaleTotal();
     return;
