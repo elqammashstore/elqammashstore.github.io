@@ -238,6 +238,9 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 #sMethods .chip:hover{filter:brightness(1.06)}
 #sMethods .chip.on{filter:brightness(.76);box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(46,40,32,.85)}
 #sPaid{min-height:52px;font-size:20px;font-weight:800;border-radius:9px}
+.scard.green{grid-template-rows:auto auto minmax(0,1fr)}
+.scard.green #paidWrap{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.scard.green #sPaid{height:100%;min-height:52px;font-size:30px;font-weight:800;text-align:center;letter-spacing:.5px}
 
 /* الإجمالي */
 .sum{grid-template-columns:1fr;background:linear-gradient(180deg,#fdf7e8,#fbf0d5);border:1.5px solid var(--gold2);padding:7px 10px 8px;gap:5px}
