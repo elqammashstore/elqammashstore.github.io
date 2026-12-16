@@ -191,31 +191,31 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .printbar b{color:#8a6a26}
 .hint-warn{color:#a3242a;font-weight:600}
 #printRoot{position:fixed;left:-10000px;top:0;pointer-events:none}
-.rcp{background:#fff;color:#111;font-family:"Segoe UI","Tahoma","Arial",sans-serif;line-height:1.5;font-size:13px}
-.rcp-a4{width:180mm;max-width:100%;margin:0 auto}
+.rcp{background:#fff;color:#000;font-family:"Segoe UI","Noto Sans Arabic","Tahoma","Arial",sans-serif;line-height:1.45;font-size:12px}
+.rcp-a4{width:180mm;max-width:100%;margin:0 auto;font-size:14px}
 .rcp-80{width:76mm;max-width:100%;margin:0 auto;font-size:11.5px}
-.rcp-head{text-align:center;border-bottom:2px solid #b08a3e;padding-bottom:7px;margin-bottom:7px}
-.rcp-logo{width:58px;height:58px;object-fit:contain;display:block;margin:0 auto 2px}
-.rcp-80 .rcp-logo{width:46px;height:46px}
-.rcp-shop{font-size:23px;font-weight:800;letter-spacing:.4px}
-.rcp-a4 .rcp-shop{font-size:27px}
-.rcp-sub{font-size:11.5px;color:#666}
-.rcp-addr,.rcp-phone{text-align:center;font-size:11.5px;color:#333}
-.rcp-meta{font-size:12px;margin:7px 0;border-top:1px dashed #b9b9b9;border-bottom:1px dashed #b9b9b9;padding:5px 0;display:flex;flex-wrap:wrap;gap:2px 14px}
-.rcp-80 .rcp-meta{display:block}
-.rcp-meta div{display:flex;gap:6px}
-.rcp-meta span{color:#666}
-.rcp-meta b{font-weight:700}
-table.rcp-items{width:100%;border-collapse:collapse;font-size:12px}
-.rcp-80 table.rcp-items{font-size:11px}
-table.rcp-items th{text-align:right;border-bottom:1px solid #777;padding:4px 2px;font-weight:700;white-space:nowrap}
-table.rcp-items td{padding:4px 2px;border-bottom:1px dotted #ccc;vertical-align:top}
-table.rcp-items .num{white-space:nowrap}
-.rcp-totals{margin-top:7px}
-.rcp-totals .ln{display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:12.5px}
-.rcp-totals .ln.big{font-size:16px;font-weight:800;border-top:2px solid #222;border-bottom:2px solid #222;margin:5px 0;padding:5px 0}
-.rcp-totals .ln span:last-child{white-space:nowrap}
-.rcp-foot{text-align:center;font-size:10.5px;color:#666;margin-top:9px;border-top:1px dashed #b9b9b9;padding-top:6px}
+.rcp-logo{display:block;margin:0 auto;width:66px;height:57px;object-fit:contain}
+.rcp-80 .rcp-logo{width:60px;height:51px}
+.rcp-tag{text-align:center;font-size:15px;font-weight:800;margin-top:3px}
+.rcp-a4 .rcp-tag{font-size:18px}
+.rcp-addr,.rcp-tel{text-align:center;font-size:10.5px;color:#000;line-height:1.5}
+.rcp-a4 .rcp-addr,.rcp-a4 .rcp-tel{font-size:12.5px}
+.rcp-sep{border-top:1.5px solid #000;margin:7px 0 5px}
+.rcp-row2{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin:1px 0}
+.rcp-a4 .rcp-row2{font-size:12.5px}
+.rcp-row2 b{font-weight:800}
+table.rcp-items{width:100%;border-collapse:collapse;margin:7px 0 5px;table-layout:fixed}
+table.rcp-items th,table.rcp-items td{border:1px solid #000;padding:3px 2px;text-align:center;font-size:10.5px;vertical-align:middle;word-wrap:break-word}
+.rcp-a4 table.rcp-items th,.rcp-a4 table.rcp-items td{font-size:12.5px;padding:5px 4px}
+table.rcp-items th{font-weight:800}
+table.rcp-items .c-fab{width:32%}
+.rcp-totals{margin-top:3px}
+.rcp-totals .ln{display:flex;justify-content:space-between;gap:8px;padding:1px 0;font-weight:800;font-size:12.5px}
+.rcp-totals .ln.big{font-size:15.5px;margin:1px 0 3px}
+.rcp-a4 .rcp-totals .ln{font-size:14px}
+.rcp-a4 .rcp-totals .ln.big{font-size:18px}
+.rcp-totals .ln.small{font-weight:600;font-size:11px}
+.rcp-foot{text-align:center;font-size:10.5px;margin-top:9px;border-top:1.5px dashed #000;padding-top:5px}
 .rcp-preview{background:#f2f2f2;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:52vh;overflow:auto}
 .rcp-preview .rcp{box-shadow:0 1px 6px rgba(0,0,0,.12);padding:8px}
 @media print{
@@ -1678,51 +1678,52 @@ function salePaid(s){
 }
 function saleDue(s){ return r2(num(s.total) - salePaid(s)); }
 
+const RCP_LOGO = 'data:image/png;base64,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';
+const RCP_TEL = '0109 874 3122';
+const RCP_WA  = '0101 285 5615';
+
+function arDate(ts){
+  const d = new Date(ts);
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function pad4(n){ let t = String(Math.round(num(n))); while (t.length < 4) t = '0' + t; return t; }
+
 function receiptHTML(s, paper){
   const cls = paper === '80' ? 'rcp rcp-80' : 'rcp rcp-a4';
-  const cust = s.customerId ? custById(s.customerId) : null;
-  const paid = salePaid(s), due = saleDue(s);
   const lines = saleLines(s);
+  const paid = salePaid(s), due = saleDue(s);
+  const pct = num(s.discountPct), disc = num(s.discount);
+  const sub = num(s.subtotal) || r2(num(s.total) + disc);
   const rows = lines.map(l =>
     '<tr>' +
-      '<td>' + esc(l.name) + (l.color ? '<div class="rcp-sub">' + esc(l.color) + '</div>' : '') + '</td>' +
-      '<td class="num">' + money(l.metres) + '</td>' +
-      '<td class="num">' + money(l.price) + '</td>' +
-      '<td class="num">' + money(l.total) + '</td>' +
+      '<td class="c-fab">' + esc(l.name) + '</td>' +
+      '<td>' + esc(l.color || '—') + '</td>' +
+      '<td>' + money(l.metres) + '</td>' +
+      '<td>' + money(l.price) + '</td>' +
+      '<td>' + money(l.total) + '</td>' +
     '</tr>').join('');
-  const meta = [
-    '<div><span>فاتورة رقم</span><b>' + esc(String(s.no)) + '</b></div>',
-    '<div><span>التاريخ</span><b>' + fmtDate(s.date) + '</b></div>',
-    '<div><span>الوقت</span><b>' + timeOf(s.date) + '</b></div>'
-  ];
-  if (s.customerName) meta.push('<div><span>العميل</span><b>' + esc(s.customerName) + '</b></div>');
-  const balLine = (cust && num(cust.balance) > 0.004)
-    ? '<div class="ln"><span>رصيد حساب العميل بعد البيعة</span><span>' + money(cust.balance) + ' ج.م</span></div>' : '';
   return '<div class="' + cls + '">' +
-    '<div class="rcp-head">' +
-      (shopLogoSrc() ? '<img class="rcp-logo" src="' + shopLogoSrc() + '" alt="">' : '') +
-      '<div class="rcp-shop">القمّاش</div>' +
-      '<div class="rcp-sub">أقمشة كاجول وسواريهات</div>' +
-    '</div>' +
-    '<div class="rcp-addr">العاشر من رمضان، أمام مول صيدناوي، بجوار فرع اتصالات</div>' +
-    '<div class="rcp-phone">ت: 01098743122</div>' +
-    '<div class="rcp-meta">' + meta.join('') + '</div>' +
-    '<table class="rcp-items"><thead><tr><th>القماش</th><th>أمتار</th><th>سعر المتر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<img class="rcp-logo" src="' + RCP_LOGO + '" alt="القمّاش">' +
+    '<div class="rcp-tag">القمّاش للأقمشة والسواريهات</div>' +
+    '<div class="rcp-addr">مدينة العاشر من رمضان — صيدناوي، بجوار فرع اتصالات</div>' +
+    '<div class="rcp-tel">تليفون المحل: <bdi dir="ltr">' + RCP_TEL + '</bdi></div>' +
+    '<div class="rcp-tel">واتساب: <bdi dir="ltr">' + RCP_WA + '</bdi></div>' +
+    '<div class="rcp-sep"></div>' +
+    '<div class="rcp-row2"><div>فاتورة رقم: <b><bdi dir="ltr">#' + pad4(s.no) + '</bdi></b></div><div>التاريخ: <b>' + arDate(s.date) + '</b></div></div>' +
+    '<div class="rcp-row2"><div>العميل: <b>' + esc(s.customerName || 'عميل نقدي') + '</b></div></div>' +
+    '<table class="rcp-items"><thead><tr><th>القماش</th><th>اللون</th><th>أمتار</th><th>سعر المتر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="rcp-totals">' +
-      (num(s.discountPct) > 0
-        ? '<div class="ln"><span>قبل الخصم</span><span>' + money(num(s.subtotal) || (num(s.total) + num(s.discount))) + ' ج.م</span></div>' +
-          '<div class="ln"><span>خصم ' + pctTxt(s.discountPct) + '%</span><span>− ' + money(s.discount) + ' ج.م</span></div>'
+      (pct > 0
+        ? '<div class="ln small"><span>قبل الخصم</span><span>' + money(sub) + ' ج.م</span></div>' +
+          '<div class="ln small"><span>خصم <bdi dir="ltr">' + pctTxt(pct) + '%</bdi></span><span>− ' + money(disc) + ' ج.م</span></div>'
         : '') +
       '<div class="ln big"><span>الإجمالي</span><span>' + money(s.total) + ' ج.م</span></div>' +
       '<div class="ln"><span>المدفوع</span><span>' + money(paid) + ' ج.م</span></div>' +
       '<div class="ln"><span>الباقي</span><span>' + money(due) + ' ج.م</span></div>' +
-      '<div class="ln"><span>طريقة الدفع</span><span>' + esc(s.method) + '</span></div>' +
-      balLine +
     '</div>' +
-    '<div class="rcp-foot">شكراً لتعاملكم مع القمّاش — الأسعار بالجنيه المصري</div>' +
+    '<div class="rcp-foot">شكراً لتعاملكم مع القمّاش</div>' +
   '</div>';
 }
-
 function preparePrint(saleId, paper){
   const s = DB.sales.find(x => x.id === saleId);
   if (!s) return null;
@@ -1734,7 +1735,7 @@ function preparePrint(saleId, paper){
   if (paper === '80'){
     const rcp = root.querySelector('.rcp');
     const px = rcp ? rcp.getBoundingClientRect().height : 0;
-    hmm = Math.max(60, Math.ceil((px * 25.4 / 96) + 6));
+    hmm = Math.max(60, Math.ceil((px * 25.4 / 96) + 9));
   }
   let st = document.getElementById('pageStyle');
   if (!st){ st = document.createElement('style'); st.id = 'pageStyle'; document.head.appendChild(st); }
