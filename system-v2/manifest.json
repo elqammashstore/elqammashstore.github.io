@@ -1,0 +1,32 @@
+{
+  "name": "القمّاش — سيستم المحل",
+  "short_name": "القمّاش",
+  "description": "مبيعات ومخزون وحسابات عملاء ومصاريف",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/system-v2/",
+  "scope": "/system-v2/",
+  "display": "standalone",
+  "background_color": "#faf6ef",
+  "theme_color": "#f6efe0",
+  "icons": [
+    {
+      "src": "/system/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/system/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/system/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

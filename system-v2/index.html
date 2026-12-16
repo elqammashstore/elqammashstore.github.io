@@ -185,6 +185,10 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .stmt{font-size:13.5px}
 .stmt .ln{display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--line)}
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f6efe0">
+<link rel="apple-touch-icon" href="/system/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/system/icon-192.png">
 </head>
 <body>
 <header class="top">
@@ -603,10 +607,98 @@ function fabNameById(d, id){
 let DB = blank();
 let storageOk = true;
 
+/* ---------- نقل بيانات السيستم القديم (elqammash_system_v1) ---------- */
+const LEGACY_V1_KEY = 'elqammash_system_v1';
+const MIGRATED_FLAG = 'elqammash-migrated-v1';
+
+function tsOf(v){
+  if (v == null || v === '') return Date.now();
+  if (typeof v === 'number') return v;
+  const n = Date.parse(v);
+  if (isFinite(n)) return n;
+  const f = parseFloat(v);
+  return isFinite(f) ? f : Date.now();
+}
+
+function isEmptyDB(){
+  return !DB.fabrics.length && !DB.sales.length && !DB.customers.length && !DB.payments.length && !DB.expenses.length;
+}
+
+function migrateV1(){
+  let raw = null;
+  try { raw = localStorage.getItem(LEGACY_V1_KEY); } catch (e){ return false; }
+  if (!raw) return false;
+  let d = null;
+  try { d = JSON.parse(raw); } catch (e){ return false; }
+  if (!d || typeof d !== 'object' || !Array.isArray(d.fabrics)) return false;
+
+  const arr = v => Array.isArray(v) ? v : [];
+  const out = blank();
+
+  out.fabrics = arr(d.fabrics).map(f => ({
+    id: f.id || uid('f'), name: String(f.name || 'بدون اسم'), color: String(f.color || ''),
+    price: num(f.price), cost: num(f.cost), metres: num(f.metres),
+    low: num(f.low != null ? f.low : 3), created: tsOf(f.created)
+  }));
+
+  const oldSales = arr(d.sales);
+  out.sales = oldSales.map(s => {
+    const lines = arr(s.lines);
+    const metres = lines.length ? lines.reduce((a, l) => a + num(l.metres), 0) : num(s.metres);
+    const cost = lines.length ? lines.reduce((a, l) => a + num(l.cost) * num(l.metres), 0) : num(s.cost);
+    const total = num(s.total);
+    const first = lines[0] || {};
+    const names = lines.map(l => String(l.name || '')).filter(Boolean);
+    const m = Math.round(metres * 100) / 100;
+    return {
+      id: s.id || uid('s'), no: num(s.no), date: tsOf(s.ts || s.date),
+      fabricId: s.fabricId || first.fabricId || '',
+      fabricName: s.fabricName || (names.length ? names.join(' + ') : ''),
+      color: s.color || first.color || '',
+      metres: m,
+      price: num(s.price) || (m > 0 ? Math.round((total / m) * 100) / 100 : num(first.price)),
+      total: total, cost: Math.round(cost * 100) / 100,
+      profit: Math.round((total - cost) * 100) / 100,
+      customerId: s.customerId || '', customerName: s.customerName || '',
+      method: num(s.due) > 0.001 ? 'على الحساب' : 'كاش',
+      note: s.note || (lines.length > 1 ? 'بيعة قديمة فيها ' + lines.length + ' أقمشة' : '')
+    };
+  });
+
+  out.payments = arr(d.payments).map(p => ({
+    id: p.id || uid('p'), date: tsOf(p.ts || p.date),
+    customerId: p.customerId || '',
+    customerName: p.customerName || ((arr(d.customers).find(c => c.id === p.customerId) || {}).name || ''),
+    amount: num(p.amount), method: p.method || 'كاش', note: p.note || ''
+  }));
+
+  out.customers = arr(d.customers).map(c => {
+    const due = oldSales.filter(s => s.customerId === c.id).reduce((a, s) => a + num(s.due), 0);
+    const paid = arr(d.payments).filter(p => p.customerId === c.id).reduce((a, p) => a + num(p.amount), 0);
+    return {
+      id: c.id || uid('c'), name: String(c.name || 'عميل'), phone: String(c.phone || ''),
+      balance: Math.round((due - paid) * 100) / 100, created: tsOf(c.created)
+    };
+  });
+
+  out.expenses = [];
+  out.nextNo = Math.max(1, num(d.nextNo) || (out.sales.length + 1));
+  out.lastBackup = d.lastBackup || null;
+
+  DB = out;
+  save();
+  try { localStorage.setItem(MIGRATED_FLAG, '1'); } catch (e){}
+  return true;
+}
+
 function load(){
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw){ DB = normalize(JSON.parse(raw)); return; }
+    if (raw) DB = normalize(JSON.parse(raw));
+    if (!isEmptyDB()) return;
+    let done = false;
+    try { done = !!localStorage.getItem(MIGRATED_FLAG); } catch (e){}
+    if (!done && migrateV1()){ toast('تم نقل بيانات السيستم القديم', 'ok'); return; }
     for (const k of LEGACY_KEYS){
       const old = localStorage.getItem(k);
       if (!old) continue;
@@ -1465,6 +1557,9 @@ function init(){
     $('main').prepend(b);
   }
   load();
+  if ('serviceWorker' in navigator && location.protocol === 'https:'){
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
+  }
   tickClock();
   setInterval(tickClock, 20000);
   goto('home');
