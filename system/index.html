@@ -265,6 +265,10 @@ table.rcp-items .c-fab{width:32%}
 .rcp-foot{text-align:center;font-size:10.5px;margin-top:9px;border-top:1.5px dashed #000;padding-top:5px}
 .rcp-preview{background:#f2f2f2;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:52vh;overflow:auto}
 .rcp-preview .rcp{box-shadow:0 1px 6px rgba(0,0,0,.12);padding:8px}
+@media screen{
+  /* الجداول العريضة تتزحلق جوه الكارت بدل ما تمدّ الصفحة على الموبايل */
+  #saleList,#stockTable,#custTable,#expTable,#homeLastSales,#homeLowStock,#incomeBody{overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
 @media print{
   html,body{background:#fff !important;margin:0 !important;padding:0 !important}
   body > *{display:none !important}
