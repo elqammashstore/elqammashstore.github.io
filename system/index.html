@@ -189,6 +189,7 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .printbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff8e6;border:1px solid var(--gold2);border-radius:12px;padding:10px 14px;margin:14px 0}
 .printbar.hidden{display:none}
 .printbar b{color:#8a6a26}
+.hint-warn{color:#a3242a;font-weight:600}
 #printRoot{position:fixed;left:-10000px;top:0;pointer-events:none}
 .rcp{background:#fff;color:#111;font-family:"Segoe UI","Tahoma","Arial",sans-serif;line-height:1.5;font-size:13px}
 .rcp-a4{width:180mm;max-width:100%;margin:0 auto}
@@ -329,6 +330,10 @@ table.rcp-items .num{white-space:nowrap}
         <label class="f">طريقة الدفع</label>
         <div class="btnbar" id="sMethods" style="gap:7px"></div>
       </div>
+      <div class="field" id="paidWrap" style="flex:0 1 150px; display:none">
+        <label class="f" for="sPaid">المدفوع الآن</label>
+        <input id="sPaid" type="number" step="1" min="0" value="0">
+      </div>
       <div class="field" style="flex:1 1 180px">
         <label class="f" for="sNote">ملاحظات (اختياري)</label>
         <input id="sNote" type="text" placeholder="مثال: جملة / خصم للعميل">
@@ -339,14 +344,20 @@ table.rcp-items .num{white-space:nowrap}
       <div class="field" style="flex:0 0 auto; min-width:210px">
         <div class="k muted small" id="sSubLine" style="display:none">قبل الخصم: <span id="sSubtotal" class="money">0</span> ج.م</div>
         <div class="k muted small" id="sDiscLine" style="display:none">خصم <span id="sDiscPct">0</span>%: − <span id="sDiscAmt" class="money">0</span> ج.م</div>
+        <div class="k muted small" id="sPaidLine" style="display:none">المدفوع: <span id="sPaidOut" class="money">0</span> ج.م</div>
+        <div class="k muted small" id="sDueLine" style="display:none">الباقي: <span id="sDueOut" class="money">0</span> ج.م</div>
         <div class="k muted small">الإجمالي بعد الخصم</div>
         <div style="font-size:26px;font-weight:700;color:#8a6a26"><span id="sTotal" class="money">0</span> <small style="font-size:13px;color:#8b7f6b">ج.م</small></div>
       </div>
       <div class="field" style="flex:0 0 auto">
         <div class="k muted small" id="sAvail">المتاح: —</div>
       </div>
-      <div class="field" style="flex:1 1 200px; text-align:left">
-        <button class="btn primary" type="submit" style="min-width:170px">حفظ البيعة</button>
+      <div class="field" style="flex:1 1 240px; text-align:left">
+        <div class="btnbar" style="justify-content:flex-start;gap:8px">
+          <button class="btn primary" type="submit" style="min-width:170px">حفظ البيعة</button>
+          <button class="btn" type="button" id="btnPrintForm" disabled>طباعة الفاتورة</button>
+        </div>
+        <div class="small muted" id="formPrintHint" style="margin-top:6px">مفيش بيعة محفوظة للطباعة</div>
       </div>
     </div>
   </form>
@@ -632,6 +643,8 @@ function normalize(d){
     color: s.color || '', metres: num(s.metres), price: num(s.price),
     subtotal: num(s.subtotal) || r2(num(s.total) + num(s.discount)),
     discountPct: num(s.discountPct), discount: num(s.discount),
+    paid: s.paid != null ? num(s.paid) : (num(s.due) > 0.0001 ? r2(num(s.total) - num(s.due)) : (isCredit(s.method || 'كاش') ? 0 : num(s.total))),
+    due: s.due != null ? num(s.due) : (isCredit(s.method || 'كاش') ? num(s.total) : 0),
     total: num(s.total), cost: num(s.cost), profit: num(s.profit),
     customerId: s.customerId || '', customerName: s.customerName || '',
     method: s.method || 'كاش', note: s.note || ''
@@ -709,6 +722,8 @@ function migrateV1(){
       price: num(s.price) || (m > 0 ? Math.round((total / m) * 100) / 100 : num(first.price)),
       subtotal: num(s.subtotal) || Math.round((total + num(s.discount)) * 100) / 100,
       discountPct: num(s.discountPct), discount: num(s.discount),
+      paid: s.paid != null ? num(s.paid) : (num(s.due) > 0.0001 ? Math.round((total - num(s.due)) * 100) / 100 : total),
+      due: num(s.due) || 0,
       total: total, cost: Math.round(cost * 100) / 100,
       profit: Math.round((total - cost) * 100) / 100,
       customerId: s.customerId || '', customerName: s.customerName || '',
@@ -879,6 +894,7 @@ function renderSaleForm(){
 
   renderMethods();
   onFabricChange();
+  updateFormPrintBtn();
   renderSaleList();
 }
 
@@ -886,7 +902,9 @@ function renderMethods(){
   $('#sMethods').innerHTML = METHODS.map(m =>
     '<button type="button" class="btn sm ' + (saleMethod === m ? 'primary' : 'ghost') + '" data-method="' + m + '">' + m + '</button>'
   ).join('');
-  $$('#sMethods [data-method]').forEach(b => b.addEventListener('click', () => { saleMethod = b.dataset.method; renderMethods(); }));
+  $$('#sMethods [data-method]').forEach(b => b.addEventListener('click', () => { saleMethod = b.dataset.method; renderMethods(); calcSaleTotal(); }));
+  const pw = document.getElementById('paidWrap');
+  if (pw) pw.style.display = isCredit(saleMethod) ? '' : 'none';
 }
 
 function onFabricChange(){
@@ -905,7 +923,11 @@ function saleCalc(){
   const pct = Math.min(100, Math.max(0, num($('#sDisc').value)));
   const sub = r2(m * p);
   const disc = r2(sub * pct / 100);
-  return { m, p, pct, sub, disc, total: r2(sub - disc) };
+  const total = r2(sub - disc);
+  const credit = isCredit(saleMethod);
+  const paidRaw = num($('#sPaid') ? $('#sPaid').value : 0);
+  const paid = credit ? Math.min(total, Math.max(0, paidRaw)) : total;
+  return { m, p, pct, sub, disc, total, credit, paid, paidRaw, due: r2(total - paid) };
 }
 function calcSaleTotal(){
   const c = saleCalc();
@@ -915,11 +937,17 @@ function calcSaleTotal(){
   $('#sSubLine').style.display = c.pct > 0 ? '' : 'none';
   $('#sDiscLine').style.display = c.pct > 0 ? '' : 'none';
   $('#sTotal').textContent = money(c.total);
+  $('#sPaidOut').textContent = money(c.paid);
+  $('#sDueOut').textContent = money(c.due);
+  $('#sPaidLine').style.display = c.credit ? '' : 'none';
+  $('#sDueLine').style.display = c.credit ? '' : 'none';
+  updateFormPrintBtn();
 }
 $('#sFabric').addEventListener('change', onFabricChange);
 $('#sMetres').addEventListener('input', calcSaleTotal);
 $('#sPrice').addEventListener('input', calcSaleTotal);
 $('#sDisc').addEventListener('input', calcSaleTotal);
+$('#sPaid').addEventListener('input', calcSaleTotal);
 
 $('#saleForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -936,25 +964,34 @@ $('#saleForm').addEventListener('submit', e => {
   if (isCredit(saleMethod) && !cust) return toast('البيع على الحساب لازم يكون لعميل مسجل', 'err');
 
   const c = saleCalc();
+  if (c.credit && c.paidRaw > c.total + 0.0001) return toast('المدفوع أكبر من الإجمالي (' + money(c.total) + ' ج.م)', 'err');
   const total = c.total;
   const cost  = r2(metres * num(f.cost));
   const sale = {
     id: uid('s'), no: DB.nextNo++, date: Date.now(),
     fabricId: f.id, fabricName: f.name, color: f.color,
     metres, price, subtotal: c.sub, discountPct: c.pct, discount: c.disc,
-    total, cost, profit: r2(total - cost),
+    total, paid: r2(c.paid), due: c.due, cost, profit: r2(total - cost),
     customerId: cust ? cust.id : '', customerName: cust ? cust.name : '',
     method: saleMethod, note: $('#sNote').value.trim()
   };
   f.metres = r2(num(f.metres) - metres);
-  if (cust && isCredit(saleMethod)) cust.balance = r2(num(cust.balance) + total);
+  if (cust && isCredit(saleMethod)){
+    cust.balance = r2(num(cust.balance) + total - c.paid);
+    if (c.paid > 0){
+      DB.payments.push({ id: uid('p'), date: sale.date, customerId: cust.id, customerName: cust.name,
+        amount: r2(c.paid), method: 'كاش', note: 'دفعة مع البيعة رقم ' + sale.no });
+    }
+  }
   DB.sales.push(sale);
   save();
 
   $('#sMetres').value = 1;
   $('#sNote').value = '';
   $('#sDisc').value = 0;
+  $('#sPaid').value = 0;
   calcSaleTotal();
+  lastPrintSaleId = sale.id;
   toast('تم حفظ البيعة رقم ' + sale.no + ' — ' + money(total) + ' ج.م', 'ok');
   showPrintBar(sale);
   renderSaleForm();
@@ -972,7 +1009,7 @@ function renderSaleList(){
       '<td class="num">' + money(s.price) + '</td>' +
       '<td class="num"><b>' + money(s.total) + '</b>' + (num(s.discountPct) > 0 ? '<div class="muted small">خصم ' + pctTxt(s.discountPct) + '% (−' + money(s.discount) + ')</div>' : '') + '</td>' +
       '<td>' + (s.customerName ? esc(s.customerName) : '<span class="muted">نقدي</span>') + '</td>' +
-      '<td><span class="tag">' + esc(s.method) + '</span></td>' +
+      '<td><span class="tag">' + esc(s.method) + '</span>' + (saleDue(s) > 0.004 ? '<div class="muted small">باقي ' + money(saleDue(s)) + '</div>' : '') + '</td>' +
       '<td class="actions"><button class="btn sm" data-printsale="' + s.id + '">طباعة</button><button class="btn sm red" data-delsale="' + s.id + '">حذف</button></td>' +
     '</tr>').join('') + '</tbody></table>')
   : '<div class="empty">لسه مفيش بيوع مسجلة — أول بيعة هتظهر هنا</div>';
@@ -1635,8 +1672,11 @@ function saleLines(s){
   if (Array.isArray(s.lines) && s.lines.length) return s.lines.map(l => ({ name: l.name || '', color: l.color || '', metres: num(l.metres), price: num(l.price), total: r2(num(l.metres) * num(l.price)) }));
   return [{ name: s.fabricName || '—', color: s.color || '', metres: num(s.metres), price: num(s.price), total: num(s.total) }];
 }
-function salePaid(s){ return isCredit(s.method) ? 0 : num(s.total); }
-function saleDue(s){ return isCredit(s.method) ? num(s.total) : 0; }
+function salePaid(s){
+  if (s.paid != null) return num(s.paid);
+  return isCredit(s.method) ? 0 : num(s.total);
+}
+function saleDue(s){ return r2(num(s.total) - salePaid(s)); }
 
 function receiptHTML(s, paper){
   const cls = paper === '80' ? 'rcp rcp-80' : 'rcp rcp-a4';
@@ -1735,6 +1775,44 @@ function openPrintModal(saleId){
   draw();
 }
 
+let lastPrintSaleId = null;
+
+function newestSale(){
+  if (!DB.sales.length) return null;
+  return DB.sales.slice().sort((a,b) => b.date - a.date)[0];
+}
+
+function formDirty(s){
+  if (!s) return false;
+  const same = (a, b) => String(num(a)) === String(num(b));
+  return !same($('#sMetres').value, s.metres) ||
+         !same($('#sPrice').value, s.price) ||
+         !same($('#sDisc').value, s.discountPct) ||
+         ($('#sFabric').value || '') !== (s.fabricId || '') ||
+         ($('#sCustomer').value || '') !== (s.customerId || '');
+}
+
+function updateFormPrintBtn(){
+  const btn = document.getElementById('btnPrintForm');
+  const hint = document.getElementById('formPrintHint');
+  if (!btn || !hint) return;
+  const s = lastPrintSaleId ? DB.sales.find(x => x.id === lastPrintSaleId) : null;
+  if (!s){
+    btn.disabled = true;
+    hint.className = 'small muted';
+    hint.textContent = 'مفيش بيعة محفوظة للطباعة';
+    return;
+  }
+  btn.disabled = false;
+  if (formDirty(s)){
+    hint.className = 'small hint-warn';
+    hint.textContent = 'الطباعة لآخر بيعة محفوظة — #' + s.no + ' (' + money(s.total) + ' ج.م). البيعة اللي في الفورم لسه متحفظتش.';
+  } else {
+    hint.className = 'small muted';
+    hint.textContent = 'الطباعة لآخر بيعة محفوظة — #' + s.no + ' (' + money(s.total) + ' ج.م)';
+  }
+}
+
 function showPrintBar(sale){
   const bar = document.getElementById('salePrintBar');
   if (!bar) return;
@@ -1745,6 +1823,13 @@ function showPrintBar(sale){
 }
 
 document.addEventListener('click', e => {
+  const pb = e.target.closest('#btnPrintForm');
+  if (pb){
+    e.preventDefault();
+    if (lastPrintSaleId) openPrintModal(lastPrintSaleId);
+    else toast('مفيش بيعة محفوظة للطباعة', 'err');
+    return;
+  }
   const b = e.target.closest('[data-printsale]');
   if (b){ e.preventDefault(); openPrintModal(b.dataset.printsale); }
 });
@@ -1758,6 +1843,8 @@ function init(){
     $('main').prepend(b);
   }
   load();
+  const ns = newestSale();
+  lastPrintSaleId = ns ? ns.id : null;
   if ('serviceWorker' in navigator && location.protocol === 'https:'){
     navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
   }
