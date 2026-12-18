@@ -290,7 +290,7 @@ function paintFilters(){
 function ordCard(o){
   const cls = {'جديد':'s-new','شغال':'s-work','اتشحن':'s-ship','اتسلم':'s-done','اتلغى':'s-cancel'}[o.status] || 's-new';
   const late = num(o.delivery) && isOpen(o) && o.delivery < new Date().setHours(0,0,0,0);
-  return '<div class="ord ' + cls + '" data-open="' + esc(o.id) + '">' +
+  return '<div class="ord ' + cls + '" data-open="' + esc(o.id) + '" role="button" tabindex="0">' +
     '<div class="ord-h">' +
       '<span class="ord-no">#' + o.no + '</span>' +
       '<span class="tag">' + esc(o.source) + '</span>' +
@@ -464,6 +464,13 @@ $('#filters').addEventListener('click', e => {
 $('#list').addEventListener('click', e => {
   const c = e.target.closest('[data-open]');
   if (c) orderDetail(c.dataset.open);
+});
+$('#list').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const c = e.target.closest('[data-open]');
+  if (!c) return;
+  e.preventDefault();
+  orderDetail(c.dataset.open);
 });
 $('#q').addEventListener('input', e => { query = e.target.value; renderList(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
