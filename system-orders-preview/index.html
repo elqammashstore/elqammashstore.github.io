@@ -365,6 +365,11 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
 .tag.st-done{background:#eef7f1; color:#2f7a4f}
 .tag.st-cancel{background:#fdecec; color:#a3242a}
 .ordprev{max-width:900px; margin:12px auto 0; background:#fffaeb; border:1px solid #fedf89; color:#8a5a0b; border-radius:12px; padding:9px 14px; font-size:13px; position:relative; z-index:5; line-height:1.7}
+.shiprow{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding-top:11px; border-top:1px dashed var(--line)}
+.shipsw{display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:14px; cursor:pointer; padding:7px 13px; border-radius:10px; border:1px solid var(--line); background:#fffdf8}
+.shipsw input{width:18px; height:18px; accent-color:var(--gold); margin:0}
+.shipsw.on{background:var(--goldsoft); border-color:var(--gold); color:#6d5318}
+.shipbox{margin-top:11px; background:#fffdf8; border:1px solid var(--line); border-radius:12px; padding:11px 12px 3px}
 </style>
 <meta name="theme-color" content="#f6efe0">
 <link rel="apple-touch-icon" href="/system/apple-touch-icon.png">
@@ -383,7 +388,7 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
   </div>
   <span class="syncchip" style="cursor:default">معاينة</span>
 </header>
-<div class="ordprev">معاينة: تاب «أوردرات» جوه السيستم، ببيانات تجريبية بس. الصفحة دي منفصلة تمامًا — مش بتتزامن ومش بتلمس بياناتك الحقيقية.</div>
+<div class="ordprev">معاينة: تاب «أوردرات» جوه السيستم + «أوردر شحن» على شاشة البيعة، ببيانات تجريبية بس. الصفحة دي منفصلة تمامًا — مش بتتزامن ومش بتلمس بياناتك الحقيقية.</div>
 
 <nav class="tabs" id="tabs">
   <button data-tab="home" class="active">الرئيسية</button>
@@ -490,6 +495,19 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
         <div class="pay-row">
           <div class="pay-f"><label class="f" for="sPaid">المدفوع</label><input id="sPaid" class="num" type="number" step="1" min="0" value="0"></div>
           <div class="pay-f"><label class="f" for="sDisc">خصم %</label><input id="sDisc" class="num" type="number" step="1" min="0" max="100" value="0" placeholder="0"></div>
+        </div>
+        <div class="shiprow">
+          <label class="shipsw" id="sShipLbl"><input type="checkbox" id="sShip"> أوردر شحن</label>
+          <span class="muted small">الفاتورة دي بتتسجل كأوردر توصيل وتظهر في تاب «أوردرات».</span>
+        </div>
+        <div id="shipFields" class="shipbox hidden">
+          <div class="row">
+            <div class="field"><label class="f" for="sAddr">العنوان</label><input id="sAddr" placeholder="مثال: حي ٦ — عمارة ١٢"></div>
+            <div class="field" style="flex:0 1 170px"><label class="f" for="sArea">المنطقة</label><input id="sArea" placeholder="مثال: العاشر من رمضان"></div>
+            <div class="field" style="flex:0 1 165px"><label class="f" for="sDelivDate">تاريخ التسليم</label><input id="sDelivDate" type="date"></div>
+            <div class="field" style="flex:0 1 140px"><label class="f" for="sShipWho">الشحن على</label><select id="sShipWho"><option>المحل</option><option>العميل</option></select></div>
+            <div class="field" style="flex:0 1 140px"><label class="f" for="sOrdSource">المصدر</label><select id="sOrdSource"><option>واتساب</option><option>انستجرام</option><option>فيسبوك</option></select></div>
+          </div>
         </div>
       </div>
 
@@ -881,7 +899,8 @@ function normalize(d){
     items: String(o.items || ''), amount: num(o.amount), deposit: num(o.deposit),
     deliveryDate: num(o.deliveryDate) || 0,
     status: ORD_STATUSES.indexOf(o.status) >= 0 ? o.status : 'جديد',
-    note: String(o.note || ''), saleId: o.saleId || '', saleNo: num(o.saleNo) || 0
+    note: String(o.note || ''), saleId: o.saleId || '', saleNo: num(o.saleNo) || 0,
+    address: String(o.address || ''), area: String(o.area || ''), shipPayer: String(o.shipPayer || '')
   }));
   out.nextOrderNo = Math.max(1, num(d.nextOrderNo) || (out.orders.reduce((a,o) => Math.max(a, num(o.no)), 0) + 1));
   out.nextNo = Math.max(1, num(d.nextNo) || (out.sales.length + 1));
@@ -1454,13 +1473,15 @@ $('#saleForm').addEventListener('submit', e => {
     }
   }
   DB.sales.push(sale);
+  const shipRec = ordFromSale(sale);
+  if (shipRec) DB.orders.push(shipRec);
   save();
 
   $('#sNote').value = '';
   $('#sDisc').value = 0;
   paidTouched = false;
   lastAutoSavedId = sale.id;
-  toast('تم حفظ البيعة رقم ' + sale.no + ' — ' + money(total) + ' ج.م', 'ok');
+  toast('تم حفظ البيعة رقم ' + sale.no + ' — ' + money(total) + ' ج.م' + (shipRec ? ' · أوردر شحن #' + shipRec.no : ''), 'ok');
   showPrintBar(sale);
   renderSaleForm();
   renderHome();
@@ -2483,6 +2504,8 @@ function ordDetail(id){
       '<div class="row" style="justify-content:space-between"><span class="muted small">الحالة</span><span class="tag ' + (ORD_CLASS[o.status] || 'st-new') + '">' + esc(o.status) + '</span></div>' +
       '<div class="row" style="justify-content:space-between"><span class="muted small">التليفون</span><b class="num">' + esc(o.customerPhone || '—') + '</b></div>' +
       '<div class="row" style="justify-content:space-between"><span class="muted small">المصدر</span><b>' + esc(o.source) + '</b></div>' +
+      (o.address || o.area ? '<div class="row" style="justify-content:space-between"><span class="muted small">العنوان</span><b>' + esc(o.address || '') + (o.area ? ' — ' + esc(o.area) : '') + '</b></div>' : '') +
+      (o.shipPayer ? '<div class="row" style="justify-content:space-between"><span class="muted small">الشحن على</span><b>' + esc(o.shipPayer) + '</b></div>' : '') +
       '<div class="row" style="justify-content:space-between"><span class="muted small">الطلب</span><b>' + esc(o.items || '—') + '</b></div>' +
       '<div class="row" style="justify-content:space-between"><span class="muted small">المبلغ</span><b>' + money(o.amount) + ' ج.م</b></div>' +
       '<div class="row" style="justify-content:space-between"><span class="muted small">المدفوع مقدم</span><b>' + money(o.deposit) + ' ج.م</b></div>' +
@@ -2600,18 +2623,19 @@ function seedPreview(){
   if (DB.orders.length) return;
   const day = off => { const d = new Date(); d.setDate(d.getDate() + off); d.setHours(12,0,0,0); return d.getTime(); };
   const rows = [
-    ['أم يوسف','01012345678','واتساب','٣ متر كتان بيج',450,100,2,'جديد'],
-    ['محمود عبد الله','01122334455','انستجرام','٤ متر قطيفة زيتي',1200,300,4,'شغال'],
-    ['هدى السيد','01233445566','فيسبوك','٢ متر ساتان أوف وايت',380,0,-1,'اتشحن'],
-    ['أحمد فتحي','01555667788','واتساب','٥ متر تريكو شانيليا بيج',1100,200,6,'جديد'],
-    ['سارة إبراهيم','01099887766','انستجرام','٣ متر جوخ رمادي',900,0,-2,'اتسلم'],
-    ['خالد رمضان','01144556677','فيسبوك','٢ متر كاروه بوكليه',520,150,5,'اتلغى']
+    ['أم يوسف','01012345678','واتساب','٣ متر كتان بيج',450,100,2,'جديد','حي ٦ — عمارة ١٢','العاشر من رمضان'],
+    ['محمود عبد الله','01122334455','انستجرام','٤ متر قطيفة زيتي',1200,300,4,'شغال','شارع الجامعة — برج النور','الزقازيق'],
+    ['هدى السيد','01233445566','فيسبوك','٢ متر ساتان أوف وايت',380,0,-1,'اتشحن','مدينة نصر — عباس العقاد','القاهرة'],
+    ['أحمد فتحي','01555667788','واتساب','٥ متر تريكو شانيليا بيج',1100,200,6,'جديد','حي ١٠ — عمارة ٤','العاشر من رمضان'],
+    ['سارة إبراهيم','01099887766','انستجرام','٣ متر جوخ رمادي',900,0,-2,'اتسلم','الرحاب — البوابة ٣','القاهرة'],
+    ['خالد رمضان','01144556677','فيسبوك','٢ متر كاروه بوكليه',520,150,5,'اتلغى','شارع الجيش','بلبيس']
   ];
   DB.orders = rows.map((r, i) => ({
     id: uid('o'), no: i + 1, date: day(-i),
     customerName: r[0], customerPhone: r[1], source: r[2], items: r[3],
     amount: r[4], deposit: r[5], deliveryDate: day(r[6]), status: r[7],
-    note: '', saleId: '', saleNo: 0
+    note: '', saleId: '', saleNo: 0,
+    address: r[8] || '', area: r[9] || '', shipPayer: 'المحل'
   }));
   DB.nextOrderNo = rows.length + 1;
   if (!DB.fabrics.length){
@@ -2623,6 +2647,46 @@ function seedPreview(){
     ];
   }
   save();
+}
+
+/* ---------- «أوردر شحن» على شاشة البيعة ---------- */
+function ordShipInit(){
+  const cb = $('#sShip');
+  if (!cb) return;
+  cb.addEventListener('change', () => {
+    const box = $('#shipFields');
+    if (box) box.classList.toggle('hidden', !cb.checked);
+    const dt = $('#sDelivDate');
+    if (cb.checked && dt && !dt.value) dt.value = dateInputVal(Date.now());
+  });
+}
+ordShipInit();
+
+function ordFromSale(sale){
+  const cb = $('#sShip');
+  if (!cb || !cb.checked) return null;
+  const no = Math.max(1, num(DB.nextOrderNo) || 1);
+  DB.nextOrderNo = no + 1;
+  const items = (sale.lines || []).map(l => money(l.metres) + ' متر ' + l.name + (l.color ? ' ' + l.color : '')).join(' + ');
+  const cust = sale.customerId ? custById(sale.customerId) : null;
+  const addrEl = $('#sAddr'), areaEl = $('#sArea'), dtEl = $('#sDelivDate'), whoEl = $('#sShipWho'), srcEl = $('#sOrdSource');
+  const rec = {
+    id: uid('o'), no: no, date: Date.now(),
+    customerName: sale.customerName || (cust ? cust.name : ''),
+    customerPhone: cust ? cust.phone : '',
+    source: (srcEl && srcEl.value) || 'واتساب',
+    items: items, amount: r2(num(sale.total)), deposit: r2(num(sale.paid)),
+    deliveryDate: (dtEl && dtEl.value) ? fromDateInput(dtEl.value) : 0,
+    status: 'جديد', note: 'من فاتورة بيعة #' + sale.no,
+    saleId: sale.id, saleNo: sale.no,
+    address: (addrEl && addrEl.value.trim()) || '',
+    area: (areaEl && areaEl.value.trim()) || '',
+    shipPayer: (whoEl && whoEl.value) || 'المحل'
+  };
+  cb.checked = false;
+  const box = $('#shipFields'); if (box) box.classList.add('hidden');
+  [addrEl, areaEl, dtEl].forEach(el => { if (el) el.value = ''; });
+  return rec;
 }
 
 function init(){
