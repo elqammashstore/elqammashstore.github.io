@@ -18,6 +18,14 @@ window.OFFER = {
 };
 
 window.ITEMS = [
+ /* فرو مقلم — 250 بدل 280 ج.م/متر */
+ { id: "far-muqallam-01-burgundy", name: "برغندي", type: "فرو مقلم", price: 250, oldPrice: 280, unit: "متر", note: "", photo: "img/items/far-muqallam-01-burgundy.jpg" },
+ { id: "far-muqallam-02-off-white", name: "أوف وايت", type: "فرو مقلم", price: 250, oldPrice: 280, unit: "متر", note: "", photo: "img/items/far-muqallam-02-off-white.jpg" },
+ { id: "far-muqallam-03-bunni", name: "بني", type: "فرو مقلم", price: 250, oldPrice: 280, unit: "متر", note: "", photo: "img/items/far-muqallam-03-bunni.jpg" },
+ { id: "far-muqallam-04-camel", name: "كاميل", type: "فرو مقلم", price: 250, oldPrice: 280, unit: "متر", note: "", photo: "img/items/far-muqallam-04-camel.jpg" },
+ { id: "far-muqallam-05-aswad", name: "أسود", type: "فرو مقلم", price: 250, oldPrice: 280, unit: "متر", note: "", photo: "img/items/far-muqallam-05-aswad.jpg" },
+ { id: "far-muqallam-06-ramadi", name: "رمادي", type: "فرو مقلم", price: 250, oldPrice: 280, unit: "متر", note: "", photo: "img/items/far-muqallam-06-ramadi.jpg" },
+ { id: "far-muqallam-07-beige", name: "بيج", type: "فرو مقلم", price: 250, oldPrice: 280, unit: "متر", note: "", photo: "img/items/far-muqallam-07-beige.jpg" },
  /* كوريشه صوف — 150 بدل 180 ج.م/متر */
  { id: "koreisha-01-akhdar-fateh", name: "مينت", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/13-koreisha-01-akhdar-fateh.jpg" },
  { id: "koreisha-02-foshia", name: "نبيتي", type: "كوريشه صوف", price: 150, oldPrice: 180, unit: "متر", note: "", photo: "img/items/14-koreisha-02-foshia.jpg" },
