@@ -18,6 +18,11 @@ window.OFFER = {
 };
 
 window.ITEMS = [
+ /* صوف بوكلت مقلم — 280 بدل 320 ج.م/متر */
+ { id: "boucle-muqallam-01-ramadi", name: "رمادي", type: "صوف بوكلت مقلم", price: 280, oldPrice: 320, unit: "متر", note: "", photo: "img/items/boucle-muqallam-01-ramadi.jpg" },
+ { id: "boucle-muqallam-02-beige", name: "بيج", type: "صوف بوكلت مقلم", price: 280, oldPrice: 320, unit: "متر", note: "", photo: "img/items/boucle-muqallam-02-beige.jpg" },
+ { id: "boucle-muqallam-03-aswad", name: "أسود", type: "صوف بوكلت مقلم", price: 280, oldPrice: 320, unit: "متر", note: "", photo: "img/items/boucle-muqallam-03-aswad.jpg" },
+ { id: "boucle-muqallam-04-akhdar-zeti", name: "أخضر زيتي", type: "صوف بوكلت مقلم", price: 280, oldPrice: 320, unit: "متر", note: "", photo: "img/items/boucle-muqallam-04-akhdar-zeti.jpg" },
  /* فرو مقلم — 250 بدل 280 ج.م/متر */
  { id: "far-muqallam-01-burgundy", name: "برغندي", type: "فرو مقلم", price: 250, oldPrice: 280, unit: "متر", note: "", photo: "img/items/far-muqallam-01-burgundy.jpg" },
  { id: "far-muqallam-02-off-white", name: "أوف وايت", type: "فرو مقلم", price: 250, oldPrice: 280, unit: "متر", note: "", photo: "img/items/far-muqallam-02-off-white.jpg" },
