@@ -1548,6 +1548,27 @@ function deleteSale(id){
 }
 
 /* ---------- الأقمشة والمخزون ---------- */
+/* اسم الصنف زي ما السيستم بيعتبره: الاسم + اللون، بعد تنظيف المسافات الزيادة
+   وتوحيد الحروف العربي (أ إ آ → ا، ى → ي، ة → ه) والتشكيل والتطويل */
+function normName(v){
+  return String(v == null ? '' : v)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+/* نفس الصنف؟ الاسم واللون بعد التنظيف — وكمان لو اللون متكتب جوه اسم القماش */
+function findSameFabric(name, color){
+  const key = normName(name) + '|' + normName(color);
+  const hit = DB.fabrics.find(f => normName(f.name) + '|' + normName(f.color) === key);
+  if (hit) return hit;
+  const full = normName(name + ' ' + color);
+  return DB.fabrics.find(f => (!normName(f.color) || !normName(color)) && normName(f.name + ' ' + f.color) === full) || null;
+}
+
 let stockQuery = '';
 $('#stockSearch').addEventListener('input', e => { stockQuery = e.target.value.trim().toLowerCase(); renderStock(); });
 
@@ -1577,6 +1598,32 @@ $('#fabricForm').addEventListener('submit', e => {
     Object.assign(f, data);
     toast('تم تعديل ' + data.name, 'ok');
   } else {
+    const same = findSameFabric(data.name, data.color);
+    if (same){
+      const before = num(same.metres), after = r2(before + num(data.metres));
+      const label = same.name + (same.color ? ' — ' + same.color : '');
+      const m = openModal(
+        '<h3>موجود بالفعل</h3>' +
+        '<div class="small muted" style="margin-bottom:10px">«' + esc(label) + '» متسجل في المخزون قبل كده — هتزوّد الكمية عليه مش هيتعمل صنف جديد.</div>' +
+        '<div class="ln"><span>الكمية دلوقتي</span><b class="money">' + money(before) + ' م</b></div>' +
+        '<div class="ln"><span>هتزوّد</span><b class="money">' + money(data.metres) + ' م</b></div>' +
+        '<div class="ln" style="border-bottom:none"><b>الكمية بقت</b><b class="money">' + money(after) + ' م</b></div>' +
+        '<div class="small muted" style="margin-top:8px">سعر البيع والتكلفة هيفضلوا زي ما هما: ' + money(same.price) + ' ج.م للمتر.</div>' +
+        '<div class="btnbar" style="justify-content:flex-end; margin-top:12px">' +
+          '<button type="button" class="btn ghost" id="dupCancel">إلغاء</button>' +
+          '<button type="button" class="btn primary" id="dupOk">أيوه، زوّد الكمية</button>' +
+        '</div>');
+      $('#dupCancel').onclick = closeModal;
+      $('#dupOk').onclick = () => {
+        same.metres = r2(num(same.metres) + num(data.metres));
+        save(); closeModal();
+        $('#fabricForm').classList.add('hidden');
+        $('#fabricForm').reset(); $('#fId').value = '';
+        renderStock(); renderHome(); renderSaleForm();
+        toast('موجود بالفعل — الكمية بقت ' + money(same.metres) + ' متر', 'ok');
+      };
+      return;
+    }
     DB.fabrics.push(Object.assign({ id: uid('f'), created: Date.now() }, data));
     toast('تمت إضافة ' + data.name, 'ok');
   }
