@@ -556,6 +556,7 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
 
   <div class="btnbar" style="margin-bottom:14px">
     <button class="btn primary" id="btnAddFabric">+ قماش جديد</button>
+    <button class="btn" id="btnMergeDup">لمّ الأصناف المتكررة</button>
     <input id="stockSearch" type="search" placeholder="دور باسم القماش أو اللون…" style="max-width:280px">
   </div>
 
@@ -1568,6 +1569,117 @@ function findSameFabric(name, color){
   const full = normName(name + ' ' + color);
   return DB.fabrics.find(f => (!normName(f.color) || !normName(color)) && normName(f.name + ' ' + f.color) === full) || null;
 }
+
+/* ---------- لمّ الأصناف المتكررة ---------- */
+/* نفس قاعدة «قماش جديد» بالظبط: الاسم واللون بعد التنظيف، وكمان لو اللون متكتب جوه الاسم */
+function dupKey(f){ return normName(f.name) + '|' + normName(f.color); }
+function dupFull(f){ return normName(f.name + ' ' + f.color); }
+function dupSame(a, b){
+  if (dupKey(a) === dupKey(b)) return true;
+  const af = dupFull(a), bf = dupFull(b);
+  return !!af && af === bf && (!normName(a.color) || !normName(b.color));
+}
+/* البيوع القديمة بترجّع الأمتار للصنف عن طريق الـ id — فبنعرف قبل ما نشيل أي صنف */
+function soldFrom(id){
+  let n = 0;
+  DB.sales.forEach(s => {
+    if (s.fabricId === id) n++;
+    (Array.isArray(s.lines) ? s.lines : []).forEach(l => { if (l && l.fabricId === id) n++; });
+  });
+  return n;
+}
+/* مجموعات الأصناف اللي ليها أكتر من صف — الأقدم هو اللي هيفضل */
+function dupGroups(){
+  const list = DB.fabrics.slice();
+  const up = list.map((_, i) => i);
+  const root = i => { while (up[i] !== i){ up[i] = up[up[i]]; i = up[i]; } return i; };
+  for (let i = 0; i < list.length; i++){
+    for (let j = i + 1; j < list.length; j++){
+      if (!dupSame(list[i], list[j])) continue;
+      const a = root(i), b = root(j);
+      if (a !== b) up[b] = a;
+    }
+  }
+  const buckets = new Map();
+  list.forEach((f, i) => {
+    const k = root(i);
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(f);
+  });
+  const groups = [];
+  buckets.forEach(rows => {
+    if (rows.length < 2) return;
+    rows.sort((a, b) => num(a.created) - num(b.created));
+    const keep = rows[0], rest = rows.slice(1);
+    groups.push({
+      keep, rest, rows,
+      sold: rest.reduce((a, f) => a + soldFrom(f.id), 0),
+      metres: r2(rows.reduce((a, f) => a + num(f.metres), 0))
+    });
+  });
+  return groups.sort((a, b) => num(a.keep.created) - num(b.keep.created));
+}
+
+function mergeDuplicates(){
+  const groups = dupGroups();
+  if (!groups.length) return toast('مفيش أصناف متكررة');
+
+  const ok = groups.filter(g => !g.sold);
+  const held = groups.filter(g => g.sold);
+  const costTd = v => incomeUnlocked ? '<td class="num">' + money(v) + '</td>'
+    : '<td class="num muted" title="افتح شاشة الدخل لعرض التكلفة">•••</td>';
+  const rowHtml = (f, isKeep) => '<tr>' +
+      '<td>' + esc(f.name) + (f.color ? ' <span class="muted">— ' + esc(f.color) + '</span>' : '') +
+        ' <span class="tag ' + (isKeep ? 'ok">هيفضل' : 'low">هيتشال') + '</span></td>' +
+      '<td class="num">' + money(f.metres) + ' م</td>' +
+      '<td class="num">' + money(f.price) + '</td>' +
+      costTd(f.cost) +
+    '</tr>';
+  const blockHtml = g =>
+    '<div style="border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">' +
+        '<b>' + esc(g.keep.name) + (g.keep.color ? ' — ' + esc(g.keep.color) : '') + '</b>' +
+        '<span class="small muted">' + money(g.rows.length) + ' صف</span>' +
+      '</div>' +
+      '<table class="t" style="font-size:12.5px">' +
+        '<thead><tr><th>الصنف</th><th>المتاح</th><th>سعر البيع/م</th><th>التكلفة/م</th></tr></thead>' +
+        '<tbody>' + g.rows.map(f => rowHtml(f, f.id === g.keep.id)).join('') + '</tbody>' +
+      '</table>' +
+      (g.sold
+        ? '<div class="warn" style="margin:10px 0 0">مش هيتلم: في ' + money(g.sold) + ' بيعة قديمة مربوطة بالصنف الزيادة. لو شيلناه، البيعة دي مش هترجّع أمتارها للمخزون لو اتحذفت، فسيبت المجموعة دي زي ما هي.</div>'
+        : '<div class="small" style="margin-top:6px">بعد اللم: <b class="money">' + money(g.metres) + '</b> متر — سعر البيع هيفضل <b class="money">' + money(g.keep.price) + '</b> ج.م/م' + (incomeUnlocked ? ' والتكلفة <b class="money">' + money(g.keep.cost) + '</b> ج.م/م' : '') + ' (أقدم صنف)</div>') +
+    '</div>';
+
+  const m = openModal(
+    '<h3>لمّ الأصناف المتكررة</h3>' +
+    '<div class="small muted" style="margin-bottom:12px">الأصناف دي متسجلة أكتر من مرة بنفس الاسم واللون. لما تأكد: الأمتار بتتجمع في أقدم صنف، وسعر البيع والتكلفة بتفضل زي ما هما، والصفوف الزيادة بتتشال.</div>' +
+    ok.map(blockHtml).join('') +
+    held.map(blockHtml).join('') +
+    '<div class="btnbar" style="justify-content:flex-end;margin-top:14px">' +
+      '<button type="button" class="btn ghost" id="dupMergeCancel">' + (ok.length ? 'إلغاء' : 'تمام') + '</button>' +
+      (ok.length ? '<button type="button" class="btn primary" id="dupMergeOk">أيوه، لمّ ' + (ok.length === 1 ? 'مجموعة واحدة' : money(ok.length) + ' مجموعات') + '</button>' : '') +
+    '</div>');
+
+  $('#dupMergeCancel').onclick = closeModal;
+  if (!ok.length) return;
+  $('#dupMergeOk').onclick = () => {
+    let n = 0;
+    ok.forEach(g => {
+      const keep = fabById(g.keep.id);
+      if (!keep) return;
+      if (g.rest.some(f => soldFrom(f.id))) return;   /* لو اتغير حاجة، سيبها */
+      const drop = new Set(g.rest.map(f => f.id));
+      g.rest.forEach(f => { keep.metres = r2(num(keep.metres) + num(f.metres)); });
+      DB.fabrics = DB.fabrics.filter(f => !drop.has(f.id));
+      n++;
+    });
+    save(); closeModal();
+    renderStock(); renderHome(); renderSaleForm();
+    if (incomeUnlocked) renderIncomeBody();
+    toast('تم لمّ ' + (n === 1 ? 'مجموعة واحدة' : money(n) + ' مجموعات'), 'ok');
+  };
+}
+$('#btnMergeDup').addEventListener('click', mergeDuplicates);
 
 let stockQuery = '';
 $('#stockSearch').addEventListener('input', e => { stockQuery = e.target.value.trim().toLowerCase(); renderStock(); });
