@@ -1583,8 +1583,9 @@ function dupSame(a, b){
 function soldFrom(id){
   let n = 0;
   DB.sales.forEach(s => {
-    if (s.fabricId === id) n++;
-    (Array.isArray(s.lines) ? s.lines : []).forEach(l => { if (l && l.fabricId === id) n++; });
+    let hit = s.fabricId === id;
+    if (!hit) hit = (Array.isArray(s.lines) ? s.lines : []).some(l => l && l.fabricId === id);
+    if (hit) n++;
   });
   return n;
 }
@@ -1628,9 +1629,10 @@ function mergeDuplicates(){
   const held = groups.filter(g => g.sold);
   const costTd = v => incomeUnlocked ? '<td class="num">' + money(v) + '</td>'
     : '<td class="num muted" title="افتح شاشة الدخل لعرض التكلفة">•••</td>';
-  const rowHtml = (f, isKeep) => '<tr>' +
+  const rowsLabel = n => n === 2 ? 'صفّين' : money(n) + ' صفوف';
+  const rowHtml = (f, isKeep, tag) => '<tr>' +
       '<td>' + esc(f.name) + (f.color ? ' <span class="muted">— ' + esc(f.color) + '</span>' : '') +
-        ' <span class="tag ' + (isKeep ? 'ok">هيفضل' : 'low">هيتشال') + '</span></td>' +
+        (tag ? ' <span class="tag ' + (isKeep ? 'ok">هيفضل' : 'low">هيتشال') + '</span>' : '') + '</td>' +
       '<td class="num">' + money(f.metres) + ' م</td>' +
       '<td class="num">' + money(f.price) + '</td>' +
       costTd(f.cost) +
@@ -1639,14 +1641,14 @@ function mergeDuplicates(){
     '<div style="border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px">' +
       '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">' +
         '<b>' + esc(g.keep.name) + (g.keep.color ? ' — ' + esc(g.keep.color) : '') + '</b>' +
-        '<span class="small muted">' + money(g.rows.length) + ' صف</span>' +
+        (g.sold ? '<span class="tag low">مش هيتلم</span>' : '<span class="small muted">' + rowsLabel(g.rows.length) + '</span>') +
       '</div>' +
       '<table class="t" style="font-size:12.5px">' +
         '<thead><tr><th>الصنف</th><th>المتاح</th><th>سعر البيع/م</th><th>التكلفة/م</th></tr></thead>' +
-        '<tbody>' + g.rows.map(f => rowHtml(f, f.id === g.keep.id)).join('') + '</tbody>' +
+        '<tbody>' + g.rows.map(f => rowHtml(f, f.id === g.keep.id, !g.sold)).join('') + '</tbody>' +
       '</table>' +
       (g.sold
-        ? '<div class="warn" style="margin:10px 0 0">مش هيتلم: في ' + money(g.sold) + ' بيعة قديمة مربوطة بالصنف الزيادة. لو شيلناه، البيعة دي مش هترجّع أمتارها للمخزون لو اتحذفت، فسيبت المجموعة دي زي ما هي.</div>'
+        ? '<div class="warn" style="margin:10px 0 0">مش هيتلم: ' + (g.sold === 1 ? 'في بيعة قديمة مربوطة' : 'في ' + money(g.sold) + ' بيوع قديمة مربوطة') + ' بالصنف الزيادة. لو شيلناه، البيعة دي مش هترجّع أمتارها للمخزون لو اتحذفت، فسيبت المجموعة دي زي ما هي.</div>'
         : '<div class="small" style="margin-top:6px">بعد اللم: <b class="money">' + money(g.metres) + '</b> متر — سعر البيع هيفضل <b class="money">' + money(g.keep.price) + '</b> ج.م/م' + (incomeUnlocked ? ' والتكلفة <b class="money">' + money(g.keep.cost) + '</b> ج.م/م' : '') + ' (أقدم صنف)</div>') +
     '</div>';
 
