@@ -73,12 +73,14 @@ nav.tabs button .lk{font-size:11px;opacity:.75}
 .brand{display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 0 12px; text-align:center}
 .brand .blogo{width:212px; height:166px; object-fit:contain; filter:drop-shadow(0 6px 16px rgba(176,138,62,.18))}
 .brand .bsub{font-size:12.5px; color:var(--muted)}
-@media (max-width:900px){
+@media (max-width:1100px){
   .shell{flex-direction:column; padding:8px}
   body.rail-left .shell{flex-direction:column}
   nav.tabs{flex:1 1 auto; width:100%; flex-direction:row; flex-wrap:wrap; position:static; min-height:0; max-height:none; padding:7px}
   nav.tabs button{width:auto; padding:7px 13px; font-size:13.5px}
   .shell main{padding:0}
+}
+@media (max-width:900px){
   .brand .blogo{width:150px; height:118px}
   .brand .bname{font-size:23px}
 }
@@ -293,6 +295,15 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .cbx-empty{padding:9px;font-size:12.5px;color:#8a7a5f;text-align:center}
 .cbx-more{padding:4px 8px;font-size:11px;color:#9a8a6d;text-align:center}
 .ln-add{min-height:26px;font-size:12px;padding:1px 9px}
+
+/* قايمة القماش: تفتح بعرض صف الأصناف وصفوف واسعة تتنقر وتتنزل فيها */
+#saleLines .cbx-list{left:auto; right:-32px; width:calc(100% + 328px); max-height:min(58vh,430px); padding:6px; border-radius:12px}
+#saleLines .cbx-item{min-height:48px; padding:9px 12px; font-size:15.5px; gap:10px; border-bottom:1px solid #f4ebd8; border-radius:8px}
+#saleLines .cbx-item:last-child{border-bottom:none}
+#saleLines .cbx-item.hi{border-bottom-color:transparent}
+#saleLines .cbx-sw{width:24px;height:24px;border-radius:6px}
+#saleLines .cbx-m{font-size:12.5px}
+#saleLines .cbx-more{padding:8px; font-size:12px}
 
 /* الإجمالي */
 .sum{grid-template-columns:1fr;background:linear-gradient(180deg,#fdf7e8,#fbf0d5);border:1.5px solid var(--gold2);padding:7px 10px 8px;gap:5px}
@@ -1298,6 +1309,18 @@ function cbxOpen(i, q){
   list.innerHTML = cbxListHTML(i, q);
   list.hidden = false;
   list.dataset.hi = '-1';
+  cbxFit(list);
+}
+/* القايمة تفضل جوه الشاشة: تاخد الطول المتاح تحت الصف وتقف على آخر صنف كامل */
+function cbxFit(list){
+  const row = list.closest('.sline-row');
+  if (!row) return;
+  const room = Math.min(430, window.innerHeight - row.getBoundingClientRect().bottom - 14);
+  const it = list.querySelector('.cbx-item');
+  const pitch = it ? it.offsetHeight + 1 : 49;      /* ارتفاع الصف + الخط اللي تحته */
+  const pad = 15;                                    /* حشو 6+6 والبوردر */
+  const rows = Math.max(3, Math.floor((room - pad) / pitch));
+  list.style.maxHeight = (rows * pitch + pad) + 'px';
 }
 function cbxClose(i){
   const list = document.querySelector('.cbx-list[data-list="' + i + '"]');
