@@ -99,6 +99,20 @@ main{max-width:1220px; margin:0 auto; padding:0 18px 10px}
 .card .k{font-size:12.5px;color:var(--muted);margin-bottom:2px}
 .card .v{font-size:23px;font-weight:700;letter-spacing:.2px}
 .card .v small{font-size:13px;font-weight:600;color:var(--muted)}
+/* كارت «الشهر لحد النهاردة» في شاشة الدخل */
+.mtd{background:#fffdf8;border:1.5px solid var(--gold2);border-radius:14px;padding:13px 15px 12px;margin-bottom:16px;box-shadow:var(--shadow)}
+.mtd-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;margin-bottom:11px}
+.mtd-ttl{font-size:18px;font-weight:800;color:#4a3d24}
+.mtd-range{font-size:12.5px;color:var(--muted)}
+.mtd-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.mtd-t{border:1px solid var(--line);border-radius:11px;padding:8px 11px 9px;background:#fffefb}
+.mtd-t .k{font-size:12px;color:var(--muted);margin-bottom:2px}
+.mtd-t .v{font-size:24px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.mtd-t .v small{font-size:12px;font-weight:700;color:var(--muted)}
+.mtd-t .s{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.45}
+.mtd-note{font-size:11.5px;color:#7a5f18;background:#fdf4de;border:1px solid #ecd9a8;border-radius:9px;padding:7px 10px;margin-top:9px;line-height:1.55}
+@media (max-width:980px){ .mtd-grid{grid-template-columns:repeat(3,1fr)} }
+@media (max-width:620px){ .mtd-grid{grid-template-columns:repeat(2,1fr)} }
 .grid{display:grid; gap:14px}
 .g4{grid-template-columns:repeat(4,1fr)}
 .g3{grid-template-columns:repeat(3,1fr)}
@@ -1108,24 +1122,38 @@ function paymentsOn(key){ return DB.payments.filter(p => dayKey(p.date) === key)
 function expensesOn(key){ return DB.expenses.filter(x => dayKey(x.date) === key); }
 function cashIn(s){ return isCredit(s.method) ? 0 : num(s.total); }
 
+/* البيعة اللي قماشها من غير تكلفة مسجّلة: ربحها مش معروف، فمش بنحسبه كله ربح */
+function saleNoCost(s){
+  const lines = Array.isArray(s.lines) ? s.lines : [];
+  if (lines.length) return lines.some(l => num(l.total) > 0 && num(l.cost) <= 0);
+  return num(s.total) > 0 && num(s.cost) <= 0;
+}
 function dayStats(key){
   const sales = salesOn(key), pays = paymentsOn(key);
   const saleTotal = sales.reduce((a,s) => a + num(s.total), 0);
   const cash = sales.reduce((a,s) => a + cashIn(s), 0) + pays.reduce((a,p) => a + num(p.amount), 0);
-  const profit = sales.reduce((a,s) => a + num(s.profit), 0);
+  const noCost = sales.filter(saleNoCost);
+  const profit = sales.reduce((a,s) => a + (saleNoCost(s) ? 0 : num(s.profit)), 0);
   const credit = sales.reduce((a,s) => a + (isCredit(s.method) ? num(s.total) : 0), 0);
-  return { sales, pays, saleTotal, cash, profit, count: sales.length, credit };
+  return { sales, pays, saleTotal, cash, profit, count: sales.length, credit,
+    noCostCount: noCost.length, noCostTotal: noCost.reduce((a,s) => a + num(s.total), 0) };
 }
 function monthStats(mk){
   const sales = DB.sales.filter(s => monthKey(s.date) === mk);
   const exps  = DB.expenses.filter(x => monthKey(x.date) === mk);
   const revenue = sales.reduce((a,s) => a + num(s.total), 0);
   const cogs    = sales.reduce((a,s) => a + num(s.cost), 0);
-  const gross   = revenue - cogs;
+  const noCost  = sales.filter(saleNoCost);
+  const noCostTotal = noCost.reduce((a,s) => a + num(s.total), 0);
+  const gross   = revenue - cogs - noCostTotal;
   const expTotal = exps.reduce((a,x) => a + num(x.amount), 0);
   const pays = DB.payments.filter(p => monthKey(p.date) === mk).reduce((a,p) => a + num(p.amount), 0);
+  const cashSales = sales.reduce((a,s) => a + cashIn(s), 0);
+  const credit = sales.reduce((a,s) => a + (isCredit(s.method) ? num(s.total) : 0), 0);
   const discount = sales.reduce((a,s) => a + num(s.discount), 0);
-  return { sales, exps, revenue, cogs, gross, expTotal, net: gross - expTotal, pays, discount };
+  return { sales, exps, revenue, cogs, gross, expTotal, net: gross - expTotal, pays, discount,
+    cashSales, cash: cashSales + pays, credit, noCostCount: noCost.length, noCostTotal,
+    count: sales.length, saleTotal: revenue };
 }
 
 /* ---------- التبويبات والساعة ---------- */
@@ -2199,6 +2227,34 @@ function renderIncomeBody(){
   const msNow = monthStats(mkNow);
   const stockC = stockCost(), stockS = stockSaleValue();
 
+  /* ===== الشهر لحد النهاردة — أول حاجة تبان في الشاشة ===== */
+  const nowTs = Date.now();
+  const nowD = new Date(nowTs);
+  const mtd = monthStats(mkNow);
+  const mtdRange = 'من 1/' + (nowD.getMonth()+1) + ' لحد ' + nowD.getDate() + '/' + (nowD.getMonth()+1);
+  const tile = (k, v, sub, cls) => '<div class="mtd-t"><div class="k">' + k + '</div><div class="v ' + (cls || '') + '">' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
+  const soldTxt = st => money(st.saleTotal) + ' ج.م في ' + money(st.count) + ' بيعة' + (st.credit ? ' · آجل ' + money(st.credit) : '');
+  const netTxt = mtd.net < 0 ? 'صافي الشهر: خسارة ' + money(Math.abs(mtd.net)) + ' ج.م'
+                             : 'صافي الشهر: ' + money(mtd.net) + ' ج.م';
+  const mtdNotes = [];
+  if (mtd.noCostCount) mtdNotes.push('<div class="mtd-note">⚠ ' + money(mtd.noCostCount) + ' بيعة في الشهر (' + money(mtd.noCostTotal) + ' ج.م) قماشها من غير تكلفة مسجّلة، فربحها مش محسوب في «ربح الشهر». سجّل التكلفة من تاب «الأقمشة والمخزون» عشان الربح يطلع صح.</div>');
+  if (mtd.credit) mtdNotes.push('<div class="mtd-note">من بيوع الشهر ' + money(mtd.credit) + ' ج.م على الحساب (آجل) — واتحصّل من العملاء ' + money(mtd.pays) + ' ج.م. «دخل الشهر» هو الفلوس اللي دخلت الخزنة فعلاً.</div>');
+  const mtdBlock =
+    '<div class="mtd">' +
+      '<div class="mtd-head">' +
+        '<div class="mtd-ttl">الشهر لحد النهاردة</div>' +
+        '<div class="mtd-range">' + mtdRange + ' · بايع ' + money(mtd.revenue) + ' ج.م في ' + money(mtd.count) + ' بيعة</div>' +
+      '</div>' +
+      '<div class="mtd-grid">' +
+        tile('دخل النهاردة', egp(ds.cash), soldTxt(ds)) +
+        tile('ربح النهاردة', egp(ds.profit), 'بعد خصم تكلفة القماش') +
+        tile('دخل الشهر', egp(mtd.cash), soldTxt(mtd)) +
+        tile('ربح الشهر', egp(mtd.gross), 'بعد خصم تكلفة القماش') +
+        tile('مصاريف الشهر', egp(mtd.expTotal), netTxt) +
+      '</div>' +
+      mtdNotes.join('') +
+    '</div>';
+
   const kpis = [
     card('داخل النهاردة (كاش + تحصيل)', egp(ds.cash), money(ds.count) + ' بيعة — مبيعات ' + money(ds.saleTotal) + (ds.credit ? ' · على الحساب ' + money(ds.credit) : '')),
     card('ربح النهاردة (قبل المصاريف)', egp(ds.profit), 'إجمالي ربح البيوع'),
@@ -2251,6 +2307,8 @@ function renderIncomeBody(){
       '<button class="btn sm ghost" id="btnChangePw">تغيير كلمة السر</button>' +
       '<button class="btn sm red" id="btnRelock">قفل الشاشة</button></div></div>' +
 
+    mtdBlock +
+
     '<div class="grid g4">' + kpis + '</div>' +
 
     '<hr class="sep">' +
@@ -2262,6 +2320,7 @@ function renderIncomeBody(){
           '<div class="ln"><span>مبيعات الشهر (' + ms.sales.length + ' بيعة)</span><b class="money">' + money(ms.revenue) + '</b></div>' +
           '<div class="ln"><span class="muted small">منها خصومات على البيوع</span><b class="money muted small">' + money(ms.discount) + '</b></div>' +
           '<div class="ln"><span>− تكلفة البضاعة المباعة</span><b class="money">' + money(ms.cogs) + '</b></div>' +
+          (ms.noCostTotal > 0 ? '<div class="ln"><span>− بيوع من غير تكلفة مسجّلة (' + money(ms.noCostCount) + ' بيعة) <span class="muted small">مش محسوبة ربح</span></span><b class="money neg">' + money(ms.noCostTotal) + '</b></div>' : '') +
           '<div class="ln"><span><b>ربح إجمالي</b></span><b class="money">' + money(ms.gross) + '</b></div>' +
           '<div class="ln"><span>− مصاريف الشهر <span class="muted small">(من شاشة مصاريف)</span></span><b class="money neg">' + money(ms.expTotal) + '</b></div>' +
           '<div class="ln" style="border-bottom:none;padding-top:10px"><span><b>صافي الربح</b></span><b class="money ' + (ms.net >= 0 ? 'pos' : 'neg') + '" style="font-size:17px">' + money(ms.net) + '</b></div>' +
