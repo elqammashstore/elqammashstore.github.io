@@ -41,23 +41,47 @@ header.top .titles .sub{font-size:11.5px; color:var(--muted)}
 header.top .clock{font-size:11.5px; color:var(--muted); text-align:left; line-height:1.5; white-space:nowrap}
 header.top .clock b{display:block;color:var(--ink);font-size:12.5px}
 
-/* ===== Nav ===== */
+/* ===== Nav: قائمة الأقسام على الجنب ===== */
+.shell{
+  display:flex; align-items:flex-start; gap:14px;
+  max-width:1400px; margin:0 auto; padding:12px 14px 0;
+}
+body.rail-left .shell{flex-direction:row-reverse}
 nav.tabs{
-  display:flex; gap:6px; padding:7px 18px 0; flex-wrap:wrap;
-  max-width:1220px; margin:0 auto;
+  flex:0 0 206px; display:flex; flex-direction:column; gap:7px;
+  padding:10px; margin:0;
+  background:linear-gradient(180deg,#fffdf6,#f8f1e2);
+  border:1.5px solid var(--gold2); border-radius:14px; box-shadow:var(--shadow);
+  position:sticky; top:70px; min-height:calc(100vh - 84px); max-height:calc(100vh - 84px); overflow-y:auto;
 }
 nav.tabs button{
+  width:100%; display:flex; align-items:center; justify-content:flex-start; gap:8px;
   border:1.5px solid var(--line); background:#fffdf7; color:#5c5344;
-  padding:7px 15px; border-radius:10px 10px 0 0; cursor:pointer;
-  font-size:13.5px; font-weight:600; position:relative; top:1px;
+  padding:10px 13px; border-radius:10px; cursor:pointer;
+  font-size:14px; font-weight:700; text-align:right; position:relative;
   transition:background .15s,color .15s,border-color .15s;
 }
 nav.tabs button:hover{background:var(--goldsoft); color:#6a5324}
 nav.tabs button.active{
-  background:var(--card); color:var(--gold); border-color:var(--gold2);
-  border-bottom-color:var(--card); box-shadow:0 -2px 6px rgba(176,138,62,.10);
+  background:linear-gradient(180deg,#f8efdb,#f1e3c5); color:#7a5a1e;
+  border-color:var(--gold); box-shadow:inset -3px 0 0 var(--gold), 0 1px 4px rgba(176,138,62,.12);
 }
 nav.tabs button .lk{font-size:11px;opacity:.75}
+.shell main{flex:1 1 auto; min-width:0; max-width:1220px; margin:0 auto; padding:0 0 10px}
+.shell .panel{border-radius:14px}
+/* لوجو القمّاش فى نص الشاشة الرئيسية */
+.brand{display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 0 12px; text-align:center}
+.brand .blogo{width:212px; height:166px; object-fit:contain; filter:drop-shadow(0 6px 16px rgba(176,138,62,.18))}
+.brand .bsub{font-size:12.5px; color:var(--muted)}
+@media (max-width:900px){
+  .shell{flex-direction:column; padding:8px}
+  body.rail-left .shell{flex-direction:column}
+  nav.tabs{flex:1 1 auto; width:100%; flex-direction:row; flex-wrap:wrap; position:static; max-height:none; padding:7px}
+  nav.tabs button{width:auto; padding:7px 13px; font-size:13.5px}
+  .shell main{padding:0}
+  .brand .blogo{width:150px; height:118px}
+  .brand .bname{font-size:23px}
+}
 
 main{max-width:1220px; margin:0 auto; padding:0 18px 10px}
 .panel{
@@ -402,11 +426,12 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
   <button id="syncChip" type="button" class="syncchip">مزامنة</button>
 </header>
 
+<div class="shell">
 <nav class="tabs" id="tabs">
-  <button data-tab="home" class="active">الرئيسية</button>
   <button data-tab="sale">بيعة جديدة</button>
-  <button data-tab="orders">أوردرات</button>
+  <button data-tab="home" class="active">الرئيسية</button>
   <button data-tab="stock">الأقمشة والمخزون</button>
+  <button data-tab="orders">أوردرات</button>
   <button data-tab="customers">العملاء والحسابات</button>
   <button data-tab="expenses">مصاريف</button>
   <button data-tab="income">الدخل <span class="lk"><svg class="ic-lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span></button>
@@ -416,6 +441,10 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
 
 <!-- ================= الرئيسية ================= -->
 <section id="tab-home" class="panel">
+  <div class="brand">
+    <img class="blogo" id="brandLogo" alt="شعار القمّاش">
+    <div class="bsub">سيستم المحل — أقمشة كاجوال وسواريهات</div>
+  </div>
   <h2 class="sec">الرئيسية</h2>
   <div class="hint">نظرة سريعة على المحل النهاردة — من غير أرقام فلوس (شاشة الدخل ليها باسورد).</div>
   <div class="grid g4" id="homeCards"></div>
@@ -692,6 +721,7 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
 </section>
 
 </main>
+</div><!-- /shell -->
 
 <div id="toasts"></div>
 <div id="printRoot" aria-hidden="true"></div>
@@ -699,6 +729,10 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
 <input type="file" id="importFile" accept=".json,application/json" class="hidden">
 <script>
 "use strict";
+
+/* جانب قائمة الأقسام: 'right' (الافتراضى) أو 'left' */
+const RAIL_SIDE = 'right';
+if (RAIL_SIDE === 'left') document.body.classList.add('rail-left');
 /* ============================================================
    القمّاش — سيستم المحل  (ملف واحد، شغال أوفلاين، البيانات في المتصفح)
    ============================================================ */
@@ -3264,6 +3298,13 @@ function syncOpen(){
   $('#syPass').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   setTimeout(() => { const p = $('#syPass'); if (p) p.focus(); }, 60);
 }
+
+/* ---------- شعار الرئيسية من نفس لوجو الهيدر ---------- */
+(function brandLogo(){
+  const el = document.getElementById('brandLogo');
+  const src = shopLogoSrc();
+  if (el && src) el.src = src;
+})();
 
 /* ---------- التشغيل ---------- */
 (function syncBoot(){
