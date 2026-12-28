@@ -11,7 +11,7 @@
   'use strict';
 
   /* مفتاح التشغيل — يتحوّل لـ true لما محمد يوافق */
-  var ENABLED = false;
+  var ENABLED = true;
 
   if (!ENABLED) return;
   if (window.__eqOnlineBackupLoaded) return;
@@ -19,7 +19,7 @@
 
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbz3MRcMYEwQPjdfWZ7FJ_QbvaLohAX6SYv5yQwu_WqLrQJAmuHjMTeZ_0qOJH-SLi65ZA/exec';
   var KEY = '606c1af20512cd03d28ebff7f8291372';
-  var FOLDER_URL = 'https://drive.google.com/drive/folders/FOLDER_ID_PLACEHOLDER';
+  var FOLDER_URL = 'https://drive.google.com/drive/folders/1lw8doFwnuUJY4FNQem9YO-qkh9qtqA2F';
   var STATE_KEY = 'elqammash-online-backup';
   var AUTO_EVERY_MS = 20 * 60 * 60 * 1000;   /* نسخة تلقائية لو فات أكتر من 20 ساعة */
   var TIMEOUT_MS = 25000;
@@ -112,7 +112,11 @@
     painted = true;
     var txt;
     if (kind === 'saving') txt = 'نسخة النت: بيحفظ...';
-    else if (kind === 'ok') txt = 'نسخة النت: آخر نسخة اتحفظت على الدرايف ' + fmt(state.last) + ' ✓';
+    else if (kind === 'ok') {
+      line.innerHTML = 'نسخة النت: آخر نسخة اتحفظت على الدرايف ' + fmt(state.last) + ' ✓' +
+        ' — <a href="' + FOLDER_URL + '" target="_blank" rel="noopener">افتح المجلد</a>';
+      return;
+    }
     else if (kind === 'fail') {
       txt = state.last
         ? 'نسخة النت: آخر نسخة ناجحة ' + fmt(state.last) + ' — المحاولة الأخيرة فشلت، هيحاول تاني'
