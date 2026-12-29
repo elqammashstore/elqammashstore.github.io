@@ -18,6 +18,14 @@ window.OFFER = {
 };
 
 window.ITEMS = [
+ /* فرو أرنب — 300 بدل 320 ج.م/متر، عرض القماش 180 سم */
+ { id: "far-arnab-01-bunni", name: "بني", type: "فرو أرنب", price: 300, oldPrice: 320, unit: "متر", note: "عرض القماش 180 سم", photo: "img/items/far-arnab-01-bunni.jpg" },
+ { id: "far-arnab-02-abyad", name: "أبيض", type: "فرو أرنب", price: 300, oldPrice: 320, unit: "متر", note: "عرض القماش 180 سم", photo: "img/items/far-arnab-02-abyad.jpg" },
+ { id: "far-arnab-03-burjundi", name: "برجندي", type: "فرو أرنب", price: 300, oldPrice: 320, unit: "متر", note: "عرض القماش 180 سم", photo: "img/items/far-arnab-03-burjundi.jpg" },
+ { id: "far-arnab-04-pink", name: "بينك", type: "فرو أرنب", price: 300, oldPrice: 320, unit: "متر", note: "عرض القماش 180 سم", photo: "img/items/far-arnab-04-pink.jpg" },
+ { id: "far-arnab-05-aswad", name: "أسود", type: "فرو أرنب", price: 300, oldPrice: 320, unit: "متر", note: "عرض القماش 180 سم", photo: "img/items/far-arnab-05-aswad.jpg" },
+ { id: "far-arnab-06-zeti", name: "زيتي", type: "فرو أرنب", price: 300, oldPrice: 320, unit: "متر", note: "عرض القماش 180 سم", photo: "img/items/far-arnab-06-zeti.jpg" },
+ { id: "far-arnab-07-beige", name: "بيج", type: "فرو أرنب", price: 300, oldPrice: 320, unit: "متر", note: "عرض القماش 180 سم", photo: "img/items/far-arnab-07-beige.jpg" },
  /* صوف بوكلت مقلم — 280 بدل 320 ج.م/متر */
  { id: "boucle-muqallam-01-ramadi", name: "رمادي", type: "صوف بوكلت مقلم", price: 280, oldPrice: 320, unit: "متر", note: "", photo: "img/items/boucle-muqallam-01-ramadi.jpg" },
  { id: "boucle-muqallam-02-beige", name: "بيج", type: "صوف بوكلت مقلم", price: 280, oldPrice: 320, unit: "متر", note: "", photo: "img/items/boucle-muqallam-02-beige.jpg" },
