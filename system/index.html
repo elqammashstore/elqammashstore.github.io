@@ -336,7 +336,7 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .btn.big{min-height:38px;padding:5px 14px;font-size:15px;line-height:1.25;border-radius:9px;font-weight:800}
 #btnPrintForm{min-height:28px;font-size:12.5px;line-height:1.2}
 .sec-sub{font-size:12.5px;color:#5a4d34;margin:14px 0 5px}
-.sales-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+.sales-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:14px 0 6px}
 .sales-head .sec-sub{margin:0}
 .sale-filter{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sale-filter input[type=date]{padding:4px 8px;border:1px solid #d8cfbb;border-radius:8px;font:inherit;font-size:12.5px;background:#fff;color:#3b3222;max-width:150px}
@@ -612,7 +612,7 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
       <span class="muted small">إلى</span>
       <input id="saleTo" type="date" aria-label="إلى تاريخ">
       <button class="btn sm primary" id="saleApply" type="button">اعرض</button>
-      <button class="btn sm ghost" id="saleReset" type="button">آخر 15</button>
+      <button class="btn sm ghost" id="saleClear" type="button" title="فاضي الخانتين ترجع لآخر 15 بيعة">مسح</button>
     </div>
   </div>
   <div id="saleFilterInfo" class="small muted" style="margin:0 0 6px"></div>
@@ -1673,7 +1673,7 @@ function dayFromKey(k){
 function incSearchApply(){
   let from = ($('#incFrom') || {}).value || '', to = ($('#incTo') || {}).value || '';
   if (from && to && from > to){ const t = from; from = to; to = t; $('#incFrom').value = from; $('#incTo').value = to; }
-  if (!from && !to) return toast('اختار تاريخ من أو إلى الأول', 'err');
+  if (!from && !to){ incFilter = { from:'', to:'' }; renderIncomeBody(); return; }
   incFilter = { from, to };
   renderIncomeBody();
 }
@@ -1684,7 +1684,7 @@ function incSearchReset(){
 function saleSearchApply(){
   let from = ($('#saleFrom') || {}).value || '', to = ($('#saleTo') || {}).value || '';
   if (from && to && from > to){ const t = from; from = to; to = t; $('#saleFrom').value = from; $('#saleTo').value = to; }
-  if (!from && !to) return toast('اختار تاريخ من أو إلى الأول', 'err');
+  if (!from && !to){ saleFilter = { from:'', to:'' }; renderSaleList(); return; }
   saleFilter = { from, to };
   renderSaleList();
 }
@@ -1695,7 +1695,7 @@ function saleSearchReset(){
   renderSaleList();
 }
 $('#saleApply').addEventListener('click', saleSearchApply);
-$('#saleReset').addEventListener('click', saleSearchReset);
+$('#saleClear').addEventListener('click', saleSearchReset);
 ['#saleFrom','#saleTo'].forEach(id => {
   const el = $(id);
   if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); saleSearchApply(); } });
@@ -2506,7 +2506,7 @@ function renderIncomeBody(){
         '<span class="muted small">إلى</span>' +
         '<input id="incTo" type="date" aria-label="إلى تاريخ">' +
         '<button class="btn sm primary" id="incApply" type="button">اعرض</button>' +
-        '<button class="btn sm ghost" id="incReset" type="button">آخر 10</button>' +
+        '<button class="btn sm ghost" id="incClear" type="button" title="فاضي الخانتين ترجع لآخر 10 أيام">مسح</button>' +
       '</div>' +
     '</div>' +
     '<div id="incFilterInfo" class="small muted" style="margin:0 0 6px">' + tableInfo + '</div>' +
@@ -2516,7 +2516,7 @@ function renderIncomeBody(){
   const btnOrphans = $('#btnOrphans');
   if (btnOrphans) btnOrphans.addEventListener('click', orphanModal);
   if ($('#incApply')) $('#incApply').addEventListener('click', incSearchApply);
-  if ($('#incReset')) $('#incReset').addEventListener('click', incSearchReset);
+  if ($('#incClear')) $('#incClear').addEventListener('click', incSearchReset);
   if ($('#incFrom')) $('#incFrom').value = incFilter.from || '';
   if ($('#incTo')) $('#incTo').value = incFilter.to || '';
   ['#incFrom','#incTo'].forEach(id => {
