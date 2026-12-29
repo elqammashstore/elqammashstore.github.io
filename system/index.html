@@ -2397,20 +2397,6 @@ function renderIncomeBody(){
     const ex = expensesOn(k).reduce((a,x) => a + num(x.amount), 0);
     rows.push({ ts, k, st, ex });
   }
-  const maxVal = Math.max(1, ...rows.map(r => r.st.saleTotal));
-  const bars = rows.map(r => {
-    const hs = Math.round(r.st.saleTotal / maxVal * 118);
-    const hp = Math.round(Math.max(0, r.st.profit) / maxVal * 118);
-    return '<div class="b" title="' + fmtDate(r.ts) + ': مبيعات ' + money(r.st.saleTotal) + ' — ربح ' + money(r.st.profit) + '">' +
-      '<div class="val">' + (r.st.saleTotal ? money(r.st.saleTotal) : '') + '</div>' +
-      '<div style="display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center">' +
-        '<div class="sale" style="height:' + hs + 'px;width:45%"></div>' +
-        '<div class="prof" style="height:' + hp + 'px;width:45%"></div>' +
-      '</div>' +
-      '<div class="lbl">' + DAYS_SHORT[new Date(r.ts).getDay()] + ' ' + fmtDateShort(r.ts) + '</div>' +
-    '</div>';
-  }).join('');
-
   /* جدول التفصيل: آخر 10 أيام، أو الفترة اللي يختارها */
   let tableRows;
   if (incFilter.from || incFilter.to){
@@ -2442,6 +2428,24 @@ function renderIncomeBody(){
           (rangeTxt ? ' · ' + rangeTxt : '') + (tableRows.length ? '' : ' — مفيش أيام في الفترة دي');
       })()
     : '';
+  /* الرسم البياني بيمشي مع نفس الفترة اللي في الجدول تحت */
+  const chartFiltered = !!(incFilter.from || incFilter.to);
+  const chartRows = chartFiltered ? tableRows.slice().reverse().slice(-45) : rows;
+  const showVals = chartRows.length <= 20;
+  const maxVal = Math.max(1, ...chartRows.map(r => r.st.saleTotal));
+  const bars = chartRows.map(r => {
+    const hs = Math.round(r.st.saleTotal / maxVal * 118);
+    const hp = Math.round(Math.max(0, r.st.profit) / maxVal * 118);
+    return '<div class="b" title="' + fmtDate(r.ts) + ': مبيعات ' + money(r.st.saleTotal) + ' — ربح ' + money(r.st.profit) + '">' +
+      (showVals ? '<div class="val">' + (r.st.saleTotal ? money(r.st.saleTotal) : '') + '</div>' : '<div class="val"></div>') +
+      '<div style="display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center">' +
+        '<div class="sale" style="height:' + hs + 'px;width:45%"></div>' +
+        '<div class="prof" style="height:' + hp + 'px;width:45%"></div>' +
+      '</div>' +
+      '<div class="lbl">' + DAYS_SHORT[new Date(r.ts).getDay()] + ' ' + fmtDateShort(r.ts) + '</div>' +
+    '</div>';
+  }).join('');
+
   const dayTable = '<table class="t"><thead><tr><th>اليوم</th><th>بيوع</th><th>مبيعات</th><th>ربح</th><th>مصاريف</th><th>صافي</th></tr></thead><tbody>' +
     tableRows.map(r => '<tr>' +
       '<td>' + DAYS[new Date(r.ts).getDay()] + ' <span class="muted small">' + fmtDateShort(r.ts) + '</span></td>' +
@@ -2487,7 +2491,7 @@ function renderIncomeBody(){
         '<div class="small muted" style="margin-top:6px">إجمالي اللي على العملاء دلوقتي: <b class="money">' + money(debtTotal()) + '</b> ج.م</div>' +
       '</div>' +
       '<div class="card">' +
-        '<div class="k" style="margin-bottom:6px">آخر 10 أيام</div>' +
+        '<div class="k" style="margin-bottom:6px">' + (chartFiltered ? 'الرسم البياني للفترة المختارة' + (tableRows.length > 45 ? ' (آخر 45 يوم)' : '') : 'آخر 10 أيام') + '</div>' +
         '<div class="bars">' + bars + '</div>' +
         '<div class="legend"><span><i style="background:#b08a3e"></i>مبيعات</span><span><i style="background:#2f7a4f"></i>ربح</span></div>' +
       '</div>' +
