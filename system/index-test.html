@@ -2238,12 +2238,21 @@ function orphanModal(){
   const rows = orphanPayments().sort((a,b) => b.date - a.date);
   const label = p => {
     const m = /دفعة مع البيعة رقم (\d+)/.exec(String(p.note || ''));
-    if (m) return DB.sales.some(s => num(s.no) === num(m[1])) ? 'دفعة مع بيعة موجودة' : 'البيعة رقم ' + m[1] + ' اتحذفت — الدفعة دي زيادة';
-    return 'دفعة تحصيل من عميل اتحذف';
+    if (m) return DB.sales.some(s => num(s.no) === num(m[1])) ? 'اتسجلت مع بيعة' : 'مع بيعة مش موجودة';
+    return 'مفيش عميل مربوط بيها';
   };
+  const legacyKeys = LEGACY_KEYS.concat([LEGACY_V1_KEY]).filter(k => { try { return !!localStorage.getItem(k); } catch (e){ return false; } });
+  let migrated = false;
+  try { migrated = !!localStorage.getItem(MIGRATED_FLAG); } catch (e){}
+  const srcTxt = migrated
+    ? 'السيستم ده اتعمل عليه ترحيل بيانات من النسخة القديمة، فالدفعة دي جاية مع الترحيل على الأغلب.'
+    : (legacyKeys.length
+        ? 'فيه بيانات نسخة قديمة على الجهاز (مفاتيح: ' + legacyKeys.join('، ') + ') — الدفعة دي جاية منها على الأغلب.'
+        : 'مفيش أثر لترحيل من نسخة قديمة على الجهاز — الدفعة دي جت مع نسخة احتياطية اترجعت على الأغلب.');
   openModal(
     '<h3>دفعات مش مربوطة بعميل</h3>' +
-    '<div class="small muted" style="margin-bottom:10px;line-height:1.7">دي دفعات اتسجلت لعميل اتحذف بعد كده، أو جت مع نسخة قديمة. مفيش عميل وراها، فمش بتتحسب في الدخل. راجعها واحذف اللي مش حقيقي.</div>' +
+    '<div class="small muted" style="margin-bottom:10px;line-height:1.7">دي دفعات موجودة في البيانات ومفيش عميل مربوط بيها، فمش بتتحسب في الدخل. راجعها واحذف اللي مش حقيقي.</div>' +
+    '<div class="warn" style="margin-bottom:10px">' + srcTxt + '</div>' +
     (rows.length ? '<div class="stmt">' + rows.map(p =>
       '<div class="ln"><span>' + fmtDate(p.date) + ' — ' + esc(p.customerName || 'بدون عميل') + ' <span class="muted small">' + esc(label(p)) + '</span></span>' +
       '<b class="money">' + money(p.amount) + ' ج.م</b> <button class="btn sm red" data-delpay="' + p.id + '">حذف</button></div>').join('') + '</div>'
