@@ -336,6 +336,10 @@ hr.sep{border:none;border-top:1.5px dashed var(--line); margin:18px 0}
 .btn.big{min-height:38px;padding:5px 14px;font-size:15px;line-height:1.25;border-radius:9px;font-weight:800}
 #btnPrintForm{min-height:28px;font-size:12.5px;line-height:1.2}
 .sec-sub{font-size:12.5px;color:#5a4d34;margin:14px 0 5px}
+.sales-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+.sales-head .sec-sub{margin:0}
+.sale-filter{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sale-filter input[type=date]{padding:4px 8px;border:1px solid #d8cfbb;border-radius:8px;font:inherit;font-size:12.5px;background:#fff;color:#3b3222;max-width:150px}
 #saleList{overflow:auto}
 #saleList table.t{font-size:12.5px}
 #saleList table.t th{padding:5px 8px}
@@ -600,7 +604,18 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
 
   <div id="salePrintBar" class="printbar hidden"></div>
 
-  <h3 class="sec-sub">آخر 15 بيعة</h3>
+  <div class="sales-head">
+    <h3 class="sec-sub" id="saleListTitle" style="margin:0">آخر 15 بيعة</h3>
+    <div class="sale-filter">
+      <span class="muted small">من</span>
+      <input id="saleFrom" type="date" aria-label="من تاريخ">
+      <span class="muted small">إلى</span>
+      <input id="saleTo" type="date" aria-label="إلى تاريخ">
+      <button class="btn sm primary" id="saleApply" type="button">اعرض</button>
+      <button class="btn sm ghost" id="saleReset" type="button">آخر 15</button>
+    </div>
+  </div>
+  <div id="saleFilterInfo" class="small muted" style="margin:0 0 6px"></div>
   <div id="saleList"></div>
 </section>
 
@@ -1607,8 +1622,30 @@ function logFabricCell(s){
   const extra = Math.max(0, ls.length - 1);
   return '<span class="fab-cell"><span class="swatch sm" style="background:' + (colorHex(f.color) || '#f0ece2') + '"></span>' + esc(f.name || '—') + (f.color ? ' <span class="muted small">— ' + esc(f.color) + '</span>' : '') + (extra > 0 ? ' <span class="muted small">+' + extra + ' أصناف</span>' : '') + '</span>';
 }
+let saleFilter = { from:'', to:'' };
+const saleDayLabel = k => { const p = String(k || '').split('-'); return p.length === 3 ? (p[2] + '/' + p[1]) : k; };
 function renderSaleList(){
-  const list = DB.sales.slice().sort((a,b) => b.date - a.date).slice(0,15);
+  const f = saleFilter;
+  const filtered = !!(f.from || f.to);
+  let list = DB.sales.slice().sort((a,b) => b.date - a.date);
+  if (filtered){
+    list = list.filter(s => { const k = dayKey(s.date); if (f.from && k < f.from) return false; if (f.to && k > f.to) return false; return true; });
+  } else {
+    list = list.slice(0,15);
+  }
+  const titleEl = $('#saleListTitle');
+  if (titleEl) titleEl.textContent = filtered ? 'نتيجة البحث' : 'آخر 15 بيعة';
+  const infoEl = $('#saleFilterInfo');
+  if (infoEl){
+    if (!filtered) infoEl.innerHTML = '';
+    else {
+      const total = list.reduce((a,s) => a + num(s.total), 0);
+      const range = (f.from ? 'من ' + saleDayLabel(f.from) : '') + (f.to ? (f.from ? ' لـ ' : 'لحد ') + saleDayLabel(f.to) : '');
+      infoEl.innerHTML = money(list.length) + ' بيعة · إجمالي <b class="money">' + money(total) + '</b> ج.م' +
+        (range ? ' · ' + range : '') +
+        (list.length ? '' : ' — مفيش بيوع في الفترة دي');
+    }
+  }
   $('#saleList').innerHTML = list.length ? ('<table class="t"><thead><tr><th>#</th><th>التاريخ</th><th>القماش</th><th>أمتار</th><th>سعر المتر</th><th>الإجمالي</th><th>العميل</th><th>الدفع</th><th></th></tr></thead><tbody>' +
     list.map(s => '<tr>' +
       '<td class="num">' + s.no + '</td>' +
@@ -1625,6 +1662,44 @@ function renderSaleList(){
 
   $$('[data-delsale]').forEach(b => b.addEventListener('click', () => deleteSale(b.dataset.delsale)));
 }
+
+let incFilter = { from:'', to:'' };
+function dayFromKey(k){
+  const p = String(k || '').split('-');
+  if (p.length !== 3) return null;
+  const d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function incSearchApply(){
+  let from = ($('#incFrom') || {}).value || '', to = ($('#incTo') || {}).value || '';
+  if (from && to && from > to){ const t = from; from = to; to = t; $('#incFrom').value = from; $('#incTo').value = to; }
+  if (!from && !to) return toast('اختار تاريخ من أو إلى الأول', 'err');
+  incFilter = { from, to };
+  renderIncomeBody();
+}
+function incSearchReset(){
+  incFilter = { from:'', to:'' };
+  renderIncomeBody();
+}
+function saleSearchApply(){
+  let from = ($('#saleFrom') || {}).value || '', to = ($('#saleTo') || {}).value || '';
+  if (from && to && from > to){ const t = from; from = to; to = t; $('#saleFrom').value = from; $('#saleTo').value = to; }
+  if (!from && !to) return toast('اختار تاريخ من أو إلى الأول', 'err');
+  saleFilter = { from, to };
+  renderSaleList();
+}
+function saleSearchReset(){
+  saleFilter = { from:'', to:'' };
+  if ($('#saleFrom')) $('#saleFrom').value = '';
+  if ($('#saleTo')) $('#saleTo').value = '';
+  renderSaleList();
+}
+$('#saleApply').addEventListener('click', saleSearchApply);
+$('#saleReset').addEventListener('click', saleSearchReset);
+['#saleFrom','#saleTo'].forEach(id => {
+  const el = $(id);
+  if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); saleSearchApply(); } });
+});
 
 function deleteSale(id){
   const s = DB.sales.find(x => x.id === id);
@@ -2336,8 +2411,39 @@ function renderIncomeBody(){
     '</div>';
   }).join('');
 
+  /* جدول التفصيل: آخر 10 أيام، أو الفترة اللي يختارها */
+  let tableRows;
+  if (incFilter.from || incFilter.to){
+    const fk = incFilter.from || incFilter.to, tk = incFilter.to || incFilter.from;
+    const d0 = dayFromKey(fk), d1 = dayFromKey(tk);
+    const list = [];
+    if (d0 && d1 && d0 <= d1){
+      const cur = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate());
+      let guard = 0;
+      while (cur <= d1 && guard++ < 400){
+        const ts = cur.getTime(), k = dayKey(ts);
+        list.push({ ts, k, st: dayStats(k), ex: expensesOn(k).reduce((a,x) => a + num(x.amount), 0) });
+        cur.setDate(cur.getDate() + 1);
+      }
+    }
+    tableRows = list.reverse();
+  } else {
+    tableRows = rows.slice().reverse();
+  }
+  const tableInfo = (incFilter.from || incFilter.to)
+    ? (function(){
+        const tSales = tableRows.reduce((a,r) => a + r.st.saleTotal, 0);
+        const tProfit = tableRows.reduce((a,r) => a + r.st.profit, 0);
+        const tExp = tableRows.reduce((a,r) => a + r.ex, 0);
+        const tCount = tableRows.reduce((a,r) => a + r.st.count, 0);
+        const rangeTxt = (incFilter.from ? 'من ' + saleDayLabel(incFilter.from) : '') + (incFilter.to ? (incFilter.from ? ' لـ ' : 'لحد ') + saleDayLabel(incFilter.to) : '');
+        return money(tCount) + ' بيعة · مبيعات <b class="money">' + money(tSales) + '</b> ج.م · ربح <b class="money">' + money(tProfit) +
+          '</b> ج.م · مصاريف <b class="money">' + money(tExp) + '</b> ج.م · صافي <b class="money">' + money(tProfit - tExp) + '</b> ج.م' +
+          (rangeTxt ? ' · ' + rangeTxt : '') + (tableRows.length ? '' : ' — مفيش أيام في الفترة دي');
+      })()
+    : '';
   const dayTable = '<table class="t"><thead><tr><th>اليوم</th><th>بيوع</th><th>مبيعات</th><th>ربح</th><th>مصاريف</th><th>صافي</th></tr></thead><tbody>' +
-    rows.slice().reverse().map(r => '<tr>' +
+    tableRows.map(r => '<tr>' +
       '<td>' + DAYS[new Date(r.ts).getDay()] + ' <span class="muted small">' + fmtDateShort(r.ts) + '</span></td>' +
       '<td class="num">' + r.st.count + '</td>' +
       '<td class="num">' + money(r.st.saleTotal) + '</td>' +
@@ -2388,12 +2494,33 @@ function renderIncomeBody(){
     '</div>' +
 
     '<hr class="sep">' +
-    '<div class="k" style="margin-bottom:8px">تفصيل آخر 10 أيام</div>' +
+    '<div class="sales-head">' +
+      '<div class="k" id="incListTitle" style="margin:0">تفصيل آخر 10 أيام</div>' +
+      '<div class="sale-filter">' +
+        '<span class="muted small">من</span>' +
+        '<input id="incFrom" type="date" aria-label="من تاريخ">' +
+        '<span class="muted small">إلى</span>' +
+        '<input id="incTo" type="date" aria-label="إلى تاريخ">' +
+        '<button class="btn sm primary" id="incApply" type="button">اعرض</button>' +
+        '<button class="btn sm ghost" id="incReset" type="button">آخر 10</button>' +
+      '</div>' +
+    '</div>' +
+    '<div id="incFilterInfo" class="small muted" style="margin:0 0 6px">' + tableInfo + '</div>' +
     dayTable;
 
   $('#incMonth').addEventListener('change', e => { incMonth = e.target.value || monthKey(Date.now()); renderIncomeBody(); });
   const btnOrphans = $('#btnOrphans');
   if (btnOrphans) btnOrphans.addEventListener('click', orphanModal);
+  if ($('#incApply')) $('#incApply').addEventListener('click', incSearchApply);
+  if ($('#incReset')) $('#incReset').addEventListener('click', incSearchReset);
+  if ($('#incFrom')) $('#incFrom').value = incFilter.from || '';
+  if ($('#incTo')) $('#incTo').value = incFilter.to || '';
+  ['#incFrom','#incTo'].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); incSearchApply(); } });
+  });
+  const incTitle = $('#incListTitle');
+  if (incTitle && (incFilter.from || incFilter.to)) incTitle.textContent = 'تفصيل الفترة';
   $('#btnRelock').addEventListener('click', () => {
     incomeUnlocked = false;
     renderIncome();
