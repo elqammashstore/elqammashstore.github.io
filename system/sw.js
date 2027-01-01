@@ -1,5 +1,5 @@
 /* سيستم القمّاش — يخلي الصفحة تفتح وتشتغل من غير نت */
-const V = 'elqammash-sys-v40';
+const V = 'elqammash-sys-v41';
 const SHELL = [
   '/system/', '/system/index.html', '/system/manifest.json',
   '/system/icon-192.png', '/system/icon-512.png', '/system/icon-maskable-512.png', '/system/apple-touch-icon.png'
@@ -29,16 +29,26 @@ self.addEventListener('fetch', function (e) {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  /* الصفحة بتتفتح من الكاش على طول، والتحديث بيحصل في الخلفية
+     (نسخة جديدة بتنزل في الكاش، وبتظهر أول ما يفتح السيستم تاني) */
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(new Request(req.url, { cache: 'no-store', credentials: 'same-origin' })).then(function (r) {
-        const cp = r.clone();
-        caches.open(V).then(function (c) { c.put('/system/index.html', cp); });
-        return r;
-      }).catch(function () {
-        return caches.match('/system/index.html').then(function (hit) { return hit || caches.match('/system/'); });
-      })
-    );
+    e.respondWith((async function () {
+      const hit = await caches.match('/system/index.html');
+      const net = (async function () {
+        try {
+          const r = await fetch(new Request(req.url, { cache: 'no-store', credentials: 'same-origin' }));
+          if (r && r.ok) {
+            const cp = r.clone();
+            caches.open(V).then(function (c) { c.put('/system/index.html', cp); });
+          }
+          return r;
+        } catch (err) {
+          return hit;
+        }
+      })();
+      net.catch(function () {});
+      return hit || net;
+    })());
     return;
   }
 
