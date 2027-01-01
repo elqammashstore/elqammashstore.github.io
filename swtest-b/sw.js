@@ -1,4 +1,4 @@
-const V='swtest-b-v1', SHELL=['/swtest-b/','/swtest-b/index.html'];
+const V='swtest-b-v2', SHELL=['/swtest-b/','/swtest-b/index.html'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});
