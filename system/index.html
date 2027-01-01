@@ -1260,7 +1260,7 @@ document.addEventListener('click', e => {
 function tickClock(){
   const d = new Date();
   $('#hdrDate').textContent = DAYS[d.getDay()] + ' ' + fmtDate(d.getTime());
-  $('#hdrTime').textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  $('#hdrTime').textContent = timeOf(d.getTime());
 }
 
 /* ---------- الرئيسية ---------- */
@@ -1292,7 +1292,12 @@ function renderHome(){
 function card(k, v, sub){
   return '<div class="card"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="small muted" style="margin-top:2px">' + sub + '</div>' : '') + '</div>';
 }
-function timeOf(ts){ const d = new Date(ts); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+/* الوقت بيتعرض بنظام 12 ساعة: 7:42 م / 11:05 ص — التخزين والترتيب زي ما هما */
+function timeOf(ts){
+  const d = new Date(ts);
+  const h = d.getHours();
+  return ((h % 12) || 12) + ':' + String(d.getMinutes()).padStart(2,'0') + ' ' + (h < 12 ? 'ص' : 'م');
+}
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 /* ---------- بيعة جديدة ---------- */
