@@ -179,6 +179,7 @@ table.t td{padding:9px 10px; border-bottom:1px solid #efe7d6; vertical-align:mid
 table.t tbody tr:hover{background:#fffcf3}
 table.t tbody tr:last-child td{border-bottom:none}
 table.t .num{font-variant-numeric:tabular-nums; direction:ltr; text-align:right; unicode-bidi:embed}
+table.t tfoot td{border-top:2px solid var(--gold2); background:#fffdf3; font-weight:800}
 table.t .actions{white-space:nowrap; text-align:left}
 .tag{display:inline-block; font-size:11.5px; padding:2px 9px; border-radius:20px; background:var(--goldsoft); color:#7a5f24; font-weight:700}
 .tag.low{background:#fdecec; color:#a3242a}
@@ -1325,10 +1326,12 @@ function renderHome(){
     card('عملاء عليهم حساب', money(debtors.length) + ' <small>عميل</small>', 'افتح العملاء والحسابات')
   ].join('');
 
-  const last = DB.sales.slice().sort((a,b) => b.date - a.date).slice(0,5);
-  $('#homeLastSales').innerHTML = last.length ? ('<table class="t"><thead><tr><th>الوقت</th><th>القماش</th><th>أمتار</th><th>الدفع</th><th></th></tr></thead><tbody>' +
-    last.map(s => '<tr><td class="num">' + fmtDateShort(s.date) + ' ' + timeOf(s.date) + '</td><td>' + esc(s.fabricName) + (s.color ? ' <span class="muted">— ' + esc(s.color) + '</span>' : '') + '</td><td class="num">' + money(s.metres) + ' م</td><td><span class="tag">' + esc(s.method) + '</span></td><td><button class="btn sm" data-printsale="' + s.id + '">طباعة</button></td></tr>').join('') +
-    '</tbody></table>') : '<div class="empty">لسه مفيش بيوع مسجلة</div>';
+  /* آخر البيوع: بيوع النهارده بس، وبإجمالي كل بيعة وسطر مجموع في الآخر */
+  const last = ds.sales.slice().sort((a,b) => b.date - a.date);
+  const dayTotal = last.reduce((a,s) => a + num(s.total), 0);
+  $('#homeLastSales').innerHTML = last.length ? ('<table class="t"><thead><tr><th>الوقت</th><th>القماش</th><th>أمتار</th><th>الإجمالي</th><th>الدفع</th><th></th></tr></thead><tbody>' +
+    last.map(s => '<tr><td class="num">' + timeOf(s.date) + '</td><td>' + esc(s.fabricName) + (s.color ? ' <span class="muted">— ' + esc(s.color) + '</span>' : '') + '</td><td class="num">' + money(s.metres) + ' م</td><td class="num">' + money(s.total) + ' ج.م</td><td><span class="tag">' + esc(s.method) + '</span></td><td><button class="btn sm" data-printsale="' + s.id + '">طباعة</button></td></tr>').join('') +
+    '</tbody><tfoot><tr><td colspan="3"><b>النهارده بايع</b></td><td class="num"><b>' + money(dayTotal) + ' ج.م</b></td><td colspan="2" class="muted small">' + money(last.length) + ' بيعة</td></tr></tfoot></table>') : '<div class="empty">لسه مفيش بيوع النهارده</div>';
 
   $('#homeLowStock').innerHTML = low.length ? ('<table class="t"><thead><tr><th>القماش</th><th>اللون</th><th>الباقي</th></tr></thead><tbody>' +
     low.slice(0,6).map(f => '<tr><td>' + esc(f.name) + '</td><td class="muted">' + esc(f.color || '—') + '</td><td><span class="tag low">' + money(f.metres) + ' م</span></td></tr>').join('') +
