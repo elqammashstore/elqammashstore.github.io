@@ -99,6 +99,23 @@ main{max-width:1220px; margin:0 auto; padding:0 18px 10px}
 .card .k{font-size:12.5px;color:var(--muted);margin-bottom:2px}
 .card .v{font-size:23px;font-weight:700;letter-spacing:.2px}
 .card .v small{font-size:13px;font-weight:600;color:var(--muted)}
+/* ===== الرئيسية: الاختصارات في عمود على اليمين ===== */
+.home-wrap{display:grid;grid-template-columns:196px minmax(0,1fr);gap:14px;align-items:start}
+.home-main{grid-column:2;grid-row:1;min-width:0}
+.home-side{grid-column:1;grid-row:1;position:sticky;top:70px}
+.sidebtns{display:flex;flex-direction:column;gap:7px}
+.sidebtns .btn{width:100%;text-align:center;justify-content:center}
+.home-lowrow{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.home-lowrow > .card{min-width:0}
+@media (max-width:820px){ .home-lowrow{grid-template-columns:1fr} }
+@media (max-width:900px){
+  .home-wrap{display:flex;flex-direction:column;gap:12px}
+  .home-main{order:1}
+  .home-side{order:2;position:static}
+  .sidebtns{flex-direction:row;flex-wrap:wrap}
+  .sidebtns .btn{width:auto}
+}
+
 /* كارت «الشهر لحد النهاردة» في شاشة الدخل */
 .mtd{background:#fffdf8;border:1.5px solid var(--gold2);border-radius:14px;padding:13px 15px 12px;margin-bottom:16px;box-shadow:var(--shadow)}
 .mtd-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;margin-bottom:11px}
@@ -165,6 +182,8 @@ table.t td{padding:9px 10px; border-bottom:1px solid #efe7d6; vertical-align:mid
 table.t tbody tr:hover{background:#fffcf3}
 table.t tbody tr:last-child td{border-bottom:none}
 table.t .num{font-variant-numeric:tabular-nums; direction:ltr; text-align:right; unicode-bidi:embed}
+table.t tfoot td{border-top:2px solid var(--gold2); background:#fffdf3; font-weight:800}
+#homeLastSales table.t td.num{white-space:nowrap}
 table.t .actions{white-space:nowrap; text-align:left}
 .tag{display:inline-block; font-size:11.5px; padding:2px 9px; border-radius:20px; background:var(--goldsoft); color:#7a5f24; font-weight:700}
 .tag.low{background:#fdecec; color:#a3242a}
@@ -478,47 +497,52 @@ table.rcp-items td.c-fab{text-align:right;padding-right:4px}
 
 <!-- ================= الرئيسية ================= -->
 <section id="tab-home" class="panel">
-  <div class="brand">
-    <img class="blogo" id="brandLogo" alt="شعار القمّاش">
-    <div class="bsub">سيستم المحل — أقمشة كاجوال وسواريهات</div>
-  </div>
-  <h2 class="sec">الرئيسية</h2>
-  <div class="hint">نظرة سريعة على المحل النهاردة — من غير أرقام فلوس (شاشة الدخل ليها باسورد).</div>
-  <div class="grid g4" id="homeCards"></div>
+  <div class="home-wrap">
+    <div class="home-main">
+      <div class="brand">
+        <img class="blogo" id="brandLogo" alt="شعار القمّاش">
+        <div class="bsub">سيستم المحل — أقمشة كاجوال وسواريهات</div>
+      </div>
+      <h2 class="sec">الرئيسية</h2>
+      <div class="hint">نظرة سريعة على المحل النهاردة — من غير أرقام فلوس (شاشة الدخل ليها باسورد).</div>
+      <div class="grid g4" id="homeCards"></div>
 
-  <hr class="sep">
+      <hr class="sep">
 
-  <div class="grid g2">
-    <div class="card">
-      <div class="k" style="margin-bottom:8px">اختصارات</div>
-      <div class="btnbar">
-        <button class="btn primary" data-goto="sale">+ بيعة جديدة</button>
-        <button class="btn" data-goto="stock">الأقمشة والمخزون</button>
-        <button class="btn" data-goto="customers">العملاء والحسابات</button>
-        <button class="btn" data-goto="expenses">تسجيل مصروف</button>
-        <button class="btn" data-goto="income">الدخل <svg class="ic-lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
+      <div class="card">
+        <div class="k" style="margin-bottom:8px">النسخ الاحتياطي</div>
+        <div class="btnbar">
+          <button class="btn green" id="btnExportHome">تنزيل نسخة احتياطية</button>
+          <button class="btn" id="btnImportHome">استيراد نسخة احتياطية</button>
+        </div>
+        <div class="small muted" style="margin-top:9px">آخر نسخة: <span id="lastBackupTxt">—</span> — نزّل نسخة كل يوم آخر اليوم واحفظها بعيد عن جهاز المحل.</div>
+      </div>
+
+      <hr class="sep">
+      <div class="home-lowrow">
+        <div class="card">
+          <div class="k" style="margin-bottom:8px">آخر البيوع</div>
+          <div id="homeLastSales"></div>
+        </div>
+        <div class="card">
+          <div class="k" style="margin-bottom:8px">أصناف قربت تخلص</div>
+          <div id="homeLowStock"></div>
+        </div>
       </div>
     </div>
-    <div class="card">
-      <div class="k" style="margin-bottom:8px">النسخ الاحتياطي</div>
-      <div class="btnbar">
-        <button class="btn green" id="btnExportHome">تنزيل نسخة احتياطية</button>
-        <button class="btn" id="btnImportHome">استيراد نسخة احتياطية</button>
-      </div>
-      <div class="small muted" style="margin-top:9px">آخر نسخة: <span id="lastBackupTxt">—</span> — نزّل نسخة كل يوم آخر اليوم واحفظها بعيد عن جهاز المحل.</div>
-    </div>
-  </div>
 
-  <hr class="sep">
-  <div class="grid g2">
-    <div class="card">
-      <div class="k" style="margin-bottom:8px">آخر البيوع</div>
-      <div id="homeLastSales"></div>
-    </div>
-    <div class="card">
-      <div class="k" style="margin-bottom:8px">أصناف قربت تخلص</div>
-      <div id="homeLowStock"></div>
-    </div>
+    <aside class="home-side">
+      <div class="card">
+        <div class="k" style="margin-bottom:8px">اختصارات</div>
+        <div class="sidebtns">
+          <button class="btn primary" data-goto="sale">+ بيعة جديدة</button>
+          <button class="btn" data-goto="stock">الأقمشة والمخزون</button>
+          <button class="btn" data-goto="customers">العملاء والحسابات</button>
+          <button class="btn" data-goto="expenses">تسجيل مصروف</button>
+          <button class="btn" data-goto="income">الدخل <svg class="ic-lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
+        </div>
+      </div>
+    </aside>
   </div>
   <footer class="foot">القمّاش للأقمشة الكاجوال والسواريهات<span class="dot">•</span>01012855615<span class="dot">•</span>البيانات محفوظة على الجهاز ده بس</footer>
 </section>
@@ -1252,10 +1276,12 @@ function renderHome(){
     card('عملاء عليهم حساب', money(debtors.length) + ' <small>عميل</small>', 'افتح العملاء والحسابات')
   ].join('');
 
-  const last = DB.sales.slice().sort((a,b) => b.date - a.date).slice(0,5);
-  $('#homeLastSales').innerHTML = last.length ? ('<table class="t"><thead><tr><th>الوقت</th><th>القماش</th><th>أمتار</th><th>الدفع</th><th></th></tr></thead><tbody>' +
-    last.map(s => '<tr><td class="num">' + fmtDateShort(s.date) + ' ' + timeOf(s.date) + '</td><td>' + esc(s.fabricName) + (s.color ? ' <span class="muted">— ' + esc(s.color) + '</span>' : '') + '</td><td class="num">' + money(s.metres) + ' م</td><td><span class="tag">' + esc(s.method) + '</span></td><td><button class="btn sm" data-printsale="' + s.id + '">طباعة</button></td></tr>').join('') +
-    '</tbody></table>') : '<div class="empty">لسه مفيش بيوع مسجلة</div>';
+  /* آخر البيوع: بيوع النهارده بس، وبإجمالي كل بيعة وسطر مجموع في الآخر */
+  const last = ds.sales.slice().sort((a,b) => b.date - a.date);
+  const dayTotal = last.reduce((a,s) => a + num(s.total), 0);
+  $('#homeLastSales').innerHTML = last.length ? ('<table class="t"><thead><tr><th>الوقت</th><th>القماش</th><th>أمتار</th><th>الإجمالي</th><th>الدفع</th><th></th></tr></thead><tbody>' +
+    last.map(s => '<tr><td class="num">' + timeOf(s.date) + '</td><td>' + esc(s.fabricName) + (s.color ? ' <span class="muted">— ' + esc(s.color) + '</span>' : '') + '</td><td class="num">' + money(s.metres) + ' م</td><td class="num">' + money(s.total) + '</td><td><span class="tag">' + esc(s.method) + '</span></td><td><button class="btn sm" data-printsale="' + s.id + '">طباعة</button></td></tr>').join('') +
+    '</tbody><tfoot><tr><td colspan="3"><b>النهارده بايع</b></td><td class="num"><b>' + money(dayTotal) + ' ج.م</b></td><td colspan="2" class="muted small">' + money(last.length) + ' بيعة</td></tr></tfoot></table>') : '<div class="empty">لسه مفيش بيوع النهارده</div>';
 
   $('#homeLowStock').innerHTML = low.length ? ('<table class="t"><thead><tr><th>القماش</th><th>اللون</th><th>الباقي</th></tr></thead><tbody>' +
     low.slice(0,6).map(f => '<tr><td>' + esc(f.name) + '</td><td class="muted">' + esc(f.color || '—') + '</td><td><span class="tag low">' + money(f.metres) + ' م</span></td></tr>').join('') +
