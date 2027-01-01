@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طريقة إضافة عطر — PERFUME HOUSE</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--white:#fff;--paper:#FBF7F7;--pink-50:#FDF3F6;--pink-100:#FBE7EE;--pink-200:#F6D2DE;--pink-600:#C06C8B;--ink:#111;--muted:#837B7B;--line:#EFE6E8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--white);color:var(--ink);font-family:"Tajawal",system-ui,sans-serif;line-height:1.85;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:32px 20px 70px}
+  .top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:26px}
+  .wm{font-family:"Cormorant Garamond",serif;text-transform:uppercase;letter-spacing:.22em;font-size:15px}
+  .wm span{color:var(--pink-600)}
+  .top a{font-size:12.5px;color:var(--pink-600);text-decoration:none}
+  h1{font-family:"Amiri",serif;font-size:26px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13.5px;font-weight:300;margin:0 0 26px}
+  ol{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+  ol li{counter-increment:s;position:relative;padding:16px 54px 16px 18px;background:var(--paper);border:1px solid var(--line);border-radius:16px;font-size:14px}
+  ol li::before{
+    content:counter(s);position:absolute;top:14px;right:16px;width:26px;height:26px;border-radius:50%;
+    background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:500;
+  }
+  ol li b{display:block;font-size:14.5px;margin-bottom:3px}
+  ol li small{color:var(--muted);font-weight:300;font-size:12.5px;line-height:1.7;display:block}
+  table{width:100%;border-collapse:collapse;margin:14px 0 0;font-size:13px;background:#fff}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:right}
+  th{background:var(--pink-50);font-weight:500}
+  .note{margin-top:26px;padding:16px 18px;border:1px solid var(--pink-200);background:var(--pink-50);border-radius:16px;font-size:13px}
+  .note b{display:block;margin-bottom:4px}
+  code{background:#F3EEEF;padding:2px 7px;border-radius:6px;font-size:12px;direction:ltr;display:inline-block}
+  footer{margin-top:36px;border-top:1px solid var(--line);padding-top:18px;font-size:12px;color:var(--muted);font-weight:300}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="wm">Perfume <span>House</span></div>
+    <a href="./">← رجوع للموقع</a>
+  </div>
+
+  <h1>إزاي تضيف عطر جديد؟</h1>
+  <p class="sub">كل حاجة من الموبايل، في دقيقتين. مفيش كود ولا مبرمج.</p>
+
+  <ol>
+    <li><b>افتح شيت المنتجات</b><small>اللينك بيتبعتلك على واتساب. افتحه من تطبيق Google Sheets على الموبايل.</small></li>
+    <li><b>ضيف سطر جديد تحت آخر عطر</b><small>سطر واحد لكل عطر. اكتب في الأعمدة اللي تحت.</small></li>
+    <li><b>اكتب البيانات</b><small>الاسم، القسم (رجالي / نسائي / شرقي / يونيسكس)، السعر، والوصف في سطرين.</small></li>
+    <li><b>حط صورة العطر</b><small>ارفع الصورة على Google Drive → دوس مشاركة → «أي شخص عنده اللينك» → انسخ اللينك → الصقه في خانة الصورة. الموقع بيحوّل لينك درايف لصورة لوحده.</small></li>
+    <li><b>النوتات والملصق (اختياري)</b><small>النوتات: عود، ورد، فانيليا — افصل بينهم بفاصلة. الملصق: «جديد» أو «الأكثر مبيعاً» ولو مش عايزه سيبه فاضي.</small></li>
+    <li><b>احفظ واقفل الشيت</b><small>الموقع بيقرأ الشيت كل مرة حد يفتحه — يعني العطر بيظهر على طول، ومحتاجش تعمل حاجة تانية.</small></li>
+  </ol>
+
+  <table>
+    <tr><th>الاسم</th><th>القسم</th><th>السعر</th><th>الوصف</th><th>الصورة</th><th>ملصق</th><th>النوتات</th><th>متاح</th></tr>
+    <tr><td>عود ملكي</td><td>شرقي</td><td>850</td><td>عود مع ورد وفانيليا</td><td>لينك الصورة</td><td>جديد</td><td>عود، ورد</td><td>نعم</td></tr>
+  </table>
+
+  <div class="note">
+    <b>عطر خلص من المخزن؟</b>
+    اكتب في عمود «متاح» كلمة <code>لا</code> — هيظهر عليه علامة «خلص» ومش هيختفي، والناس تقدر تسأل عنه.
+  </div>
+
+  <div class="note">
+    <b>غيّرت سعر؟</b>
+    عدّل خانة السعر في الشيت بس، والموقع هيتحدث لوحده.
+  </div>
+
+  <footer>PERFUME HOUSE — صفحة إرشادية، مش جزء من المتجر.</footer>
+</div>
+</body>
+</html>
