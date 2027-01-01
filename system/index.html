@@ -3666,7 +3666,7 @@ function syncOpen(){
   setInterval(() => { if (!document.hidden && navigator.onLine) syncCycle(); }, 60000);
   syncPaint();
   try{ syncAfterSave(); }catch(e){}
-  syncKick(2500);
+  syncKick(8000);
 })();
 
 </script>

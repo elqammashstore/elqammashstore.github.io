@@ -187,7 +187,7 @@
       return;
     }
     if (!painted) paint(state.last ? 'ok' : 'never');
-    setTimeout(autoTry, 5000);
+    setTimeout(autoTry, 20000);   /* بعد ما الشاشة تبقى جاهزة — ميزاحمش الفتح */
     setInterval(autoTry, 10 * 60 * 1000);
   }
 

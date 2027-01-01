@@ -1,26 +1,43 @@
 /* سيستم القمّاش — يخلي الصفحة تفتح وتشتغل من غير نت */
-const V = 'elqammash-sys-v42';
+const V = 'elqammash-sys-v43';
 const SHELL = [
   '/system/', '/system/index.html', '/system/manifest.json',
   '/system/icon-192.png', '/system/icon-512.png', '/system/icon-maskable-512.png', '/system/apple-touch-icon.png'
 ];
 
+/* نجهّز الكاش بالتحقق (304 = مفيش تنزيل) بدل ما ننزّل نص ميجا كل تحديث */
+async function cacheShell() {
+  const c = await caches.open(V);
+  let ok = 0;
+  await Promise.all(SHELL.map(async function (u) {
+    try {
+      const r = await fetch(new Request(u, { cache: 'no-cache' }));
+      if (r && r.ok) { await c.put(u, r.clone()); ok++; }
+      else if (r && r.status === 304) { ok++; }
+    } catch (e) {}
+  }));
+  return ok;
+}
+
 self.addEventListener('install', function (e) {
-  e.waitUntil(
-    caches.open(V).then(function (c) {
-      return Promise.all(SHELL.map(function (u) {
-        return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
-      }));
-    }).then(function () { return self.skipWaiting(); })
-  );
+  e.waitUntil((async function () {
+    const n = await cacheShell();
+    /* لو مفيش نت أو التنزيل فشل: منفعّلش النسخة الجديدة، ونفضل شغالين
+       بالنسخة القديمة والكاش القديم — أحسن ما السيستم يفضل من غير كاش */
+    if (n === 0) throw new Error('shell not cached');
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', function (e) {
-  e.waitUntil(
-    caches.keys().then(function (ks) {
-      return Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
-  );
+  e.waitUntil((async function () {
+    const hasShell = (await caches.match('/system/index.html', { cacheName: V })) || (await caches.match('/system/', { cacheName: V }));
+    if (hasShell) {
+      const ks = await caches.keys();
+      await Promise.all(ks.filter(function (k) { return k !== V; }).map(function (k) { return caches.delete(k); }));
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', function (e) {
@@ -29,11 +46,10 @@ self.addEventListener('fetch', function (e) {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  /* الصفحة بتتفتح من الكاش على طول، والتحديث بيحصل في الخلفية
-     (نسخة جديدة بتنزل في الكاش، وبتظهر أول ما يفتح السيستم تاني) */
+  /* الصفحة بتتفتح من الكاش على طول، والتحديث بيحصل في الخلفية */
   if (req.mode === 'navigate') {
     e.respondWith((async function () {
-      const hit = await caches.match('/system/index.html');
+      const hit = (await caches.match('/system/index.html')) || (await caches.match('/system/'));
       const net = (async function () {
         try {
           const r = await fetch(new Request(req.url, { cache: 'no-store', credentials: 'same-origin' }));
