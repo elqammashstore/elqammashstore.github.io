@@ -116,6 +116,10 @@ main{max-width:1220px; margin:0 auto; padding:0 18px 10px}
 .mtd-grid.p4{grid-template-columns:repeat(4,1fr)}
 @media (max-width:980px){ .mtd-grid.p4{grid-template-columns:repeat(2,1fr)} }
 .mtd-head .sale-filter{margin-inline-start:auto;align-self:center}
+@media (max-width:620px){
+  .mtd-head .sale-filter{flex-wrap:wrap;white-space:normal;margin-inline-start:0;width:100%;margin-top:8px}
+  .mtd-head .sale-filter input[type=date]{width:120px;max-width:120px}
+}
 .grid{display:grid; gap:14px}
 .g4{grid-template-columns:repeat(4,1fr)}
 .g3{grid-template-columns:repeat(3,1fr)}
