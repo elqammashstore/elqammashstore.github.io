@@ -113,6 +113,13 @@ main{max-width:1220px; margin:0 auto; padding:0 18px 10px}
 .mtd-note{font-size:11.5px;color:#7a5f18;background:#fdf4de;border:1px solid #ecd9a8;border-radius:9px;padding:7px 10px;margin-top:9px;line-height:1.55}
 @media (max-width:980px){ .mtd-grid{grid-template-columns:repeat(3,1fr)} }
 @media (max-width:620px){ .mtd-grid{grid-template-columns:repeat(2,1fr)} }
+.mtd-grid.p4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:980px){ .mtd-grid.p4{grid-template-columns:repeat(2,1fr)} }
+.mtd-head .sale-filter{margin-inline-start:auto;align-self:center}
+@media (max-width:620px){
+  .mtd-head .sale-filter{flex-wrap:wrap;white-space:normal;margin-inline-start:0;width:100%;margin-top:8px}
+  .mtd-head .sale-filter input[type=date]{width:120px;max-width:120px}
+}
 .grid{display:grid; gap:14px}
 .g4{grid-template-columns:repeat(4,1fr)}
 .g3{grid-template-columns:repeat(3,1fr)}
@@ -1177,6 +1184,30 @@ function monthStats(mk){
   return { sales, exps, revenue, cogs, gross, expTotal, net: gross - expTotal, pays, paysTotal: pays, discount,
     cashSales, cash: cashSales + pays, credit, noCostCount: noCost.length, noCostTotal,
     count: sales.length, saleTotal: revenue };
+}
+
+/* إجمالي فترة مخصصة (من تاريخ لتاريخ) — نفس حساب اليوم، مجموع على الأيام */
+function rangeStats(from, to){
+  const fk = from || to, tk = to || from;
+  const out = { cash:0, profit:0, count:0, saleTotal:0, credit:0, pays:0, paysTotal:0, expTotal:0,
+    noCostCount:0, noCostTotal:0, days:0, net:0 };
+  let d0 = dayFromKey(fk), d1 = dayFromKey(tk);
+  if (!d0 || !d1) return out;
+  if (d0 > d1){ const t = d0; d0 = d1; d1 = t; }
+  const cur = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate());
+  let guard = 0;
+  while (cur <= d1 && guard++ < 400){
+    const k = dayKey(cur.getTime()), st = dayStats(k);
+    out.cash += st.cash; out.profit += st.profit; out.count += st.count;
+    out.saleTotal += st.saleTotal; out.credit += st.credit; out.pays += st.paysTotal;
+    out.noCostCount += st.noCostCount; out.noCostTotal += st.noCostTotal;
+    out.expTotal += expensesOn(k).reduce((a,x) => a + num(x.amount), 0);
+    out.days++;
+    cur.setDate(cur.getDate() + 1);
+  }
+  out.paysTotal = out.pays;
+  out.net = out.profit - out.expTotal;
+  return out;
 }
 
 /* ---------- التبويبات والساعة ---------- */
@@ -2359,32 +2390,55 @@ function renderIncomeBody(){
   /* تحت رقم الكاش: المبيعات + التحصيل، عشان الفرق يبان من نفسه */
   const cashTxt = st => 'مبيعات ' + money(st.saleTotal) + ' ج.م في ' + money(st.count) + ' بيعة' +
     (num(st.paysTotal) > 0 ? ' · تحصيل من العملاء ' + money(st.paysTotal) : '');
-  const netTxt = mtd.net < 0 ? 'صافي الشهر: خسارة ' + money(Math.abs(mtd.net)) + ' ج.م'
-                             : 'صافي الشهر: ' + money(mtd.net) + ' ج.م';
+  /* فلتر الفترة: لو فيه تواريخ مختارة، البلوك اللي فوق بيعرض الفترة بدل الشهر */
+  const perMode = !!(incFilter.from || incFilter.to);
+  const per = perMode ? rangeStats(incFilter.from, incFilter.to) : null;
+  const pl = perMode ? 'الفترة' : 'الشهر';
+  const pst = perMode ? per : mtd;
+  const netVal = perMode ? per.net : mtd.net;
+  const netTxt = netVal < 0 ? 'صافي ' + pl + ': خسارة ' + money(Math.abs(netVal)) + ' ج.م'
+                            : 'صافي ' + pl + ': ' + money(netVal) + ' ج.م';
+  const perRangeTxt = (incFilter.from ? 'من ' + saleDayLabel(incFilter.from) : '') +
+    (incFilter.to ? (incFilter.from ? ' لـ ' : 'لحد ') + saleDayLabel(incFilter.to) : '');
+  const filterBar =
+    '<div class="sale-filter">' +
+      '<span class="muted small">من</span>' +
+      '<input id="incFrom" type="date" aria-label="من تاريخ">' +
+      '<span class="muted small">إلى</span>' +
+      '<input id="incTo" type="date" aria-label="إلى تاريخ">' +
+      '<button class="btn sm primary" id="incApply" type="button">اعرض</button>' +
+      '<button class="btn sm ghost" id="incClear" type="button" title="فاضي الخانتين ترجع للأرقام العادية">مسح</button>' +
+    '</div>';
   const mtdNotes = [];
-  if (mtd.noCostCount) mtdNotes.push('<div class="mtd-note">⚠ ' + money(mtd.noCostCount) + ' بيعة في الشهر (' + money(mtd.noCostTotal) + ' ج.م) قماشها من غير تكلفة مسجّلة، فربحها مش محسوب في «ربح الشهر». سجّل التكلفة من تاب «الأقمشة والمخزون» عشان الربح يطلع صح.</div>');
-  if (mtd.credit) mtdNotes.push('<div class="mtd-note">من بيوع الشهر ' + money(mtd.credit) + ' ج.م على الحساب (آجل) — واتحصّل من العملاء ' + money(mtd.pays) + ' ج.م. «دخل الشهر» هو الفلوس اللي دخلت الخزنة فعلاً.</div>');
+  if (pst.noCostCount) mtdNotes.push('<div class="mtd-note">⚠ ' + money(pst.noCostCount) + ' بيعة في ' + pl + ' (' + money(pst.noCostTotal) + ' ج.م) قماشها من غير تكلفة مسجّلة، فربحها مش محسوب في «ربح ' + pl + '». سجّل التكلفة من تاب «الأقمشة والمخزون» عشان الربح يطلع صح.</div>');
+  if (pst.credit) mtdNotes.push('<div class="mtd-note">من بيوع ' + pl + ' ' + money(pst.credit) + ' ج.م على الحساب (آجل) — واتحصّل من العملاء ' + money(pst.pays) + ' ج.م. «دخل ' + pl + '» هو الفلوس اللي دخلت الخزنة فعلاً.</div>');
   const orphans = orphanPayments();
-  if (orphans.length) mtdNotes.push('<div class="mtd-note">⚠ ' + money(orphans.length) + ' دفعة مش مربوطة بعميل بإجمالي ' + money(orphans.reduce((a,p) => a + num(p.amount), 0)) + ' ج.م — مش محسوبة في «دخل الشهر». <button class="btn sm ghost" id="btnOrphans">راجعها</button></div>');
+  if (orphans.length) mtdNotes.push('<div class="mtd-note">⚠ ' + money(orphans.length) + ' دفعة مش مربوطة بعميل بإجمالي ' + money(orphans.reduce((a,p) => a + num(p.amount), 0)) + ' ج.م — مش محسوبة في «دخل ' + pl + '». <button class="btn sm ghost" id="btnOrphans">راجعها</button></div>');
   const mtdBlock =
     '<div class="mtd">' +
       '<div class="mtd-head">' +
-        '<div class="mtd-ttl">الشهر لحد النهاردة</div>' +
-        '<div class="mtd-range">' + mtdRange + ' · بايع ' + money(mtd.revenue) + ' ج.م في ' + money(mtd.count) + ' بيعة</div>' +
+        '<div class="mtd-ttl">' + (perMode ? 'الفترة المختارة' : 'الشهر لحد النهاردة') + '</div>' +
+        '<div class="mtd-range">' + (perMode
+          ? perRangeTxt + ' · بايع ' + money(per.saleTotal) + ' ج.م في ' + money(per.count) + ' بيعة'
+          : mtdRange + ' · بايع ' + money(mtd.revenue) + ' ج.م في ' + money(mtd.count) + ' بيعة') + '</div>' +
+        filterBar +
       '</div>' +
-      '<div class="mtd-grid">' +
-        tile('دخل النهاردة', egp(ds.cash), cashTxt(ds)) +
-        tile('ربح النهاردة', egp(ds.profit), 'بعد خصم تكلفة القماش') +
-        tile('دخل الشهر', egp(mtd.cash), cashTxt(mtd)) +
-        tile('ربح الشهر', egp(mtd.gross), 'بعد خصم تكلفة القماش') +
-        tile('مصاريف الشهر', egp(mtd.expTotal), netTxt) +
+      '<div class="mtd-grid' + (perMode ? ' p4' : '') + '">' +
+        (perMode
+          ? tile('دخل الفترة', egp(per.cash), cashTxt(per)) +
+            tile('ربح الفترة', egp(per.profit), 'بعد خصم تكلفة القماش') +
+            tile('مصاريف الفترة', egp(per.expTotal), netTxt) +
+            tile('صافي الفترة', egp(per.net), money(per.days) + ' يوم في الفترة')
+          : tile('دخل النهارده', egp(ds.cash), cashTxt(ds)) +
+            tile('ربح النهارده', egp(ds.profit), 'بعد خصم تكلفة القماش') +
+            tile('دخل الشهر', egp(mtd.cash), cashTxt(mtd)) +
+            tile('ربح الشهر', egp(mtd.gross), 'بعد خصم تكلفة القماش') +
+            tile('مصاريف الشهر', egp(mtd.expTotal), netTxt)) +
       '</div>' +
       mtdNotes.join('') +
     '</div>';
 
   const kpis = [
-    card('داخل النهاردة (كاش + تحصيل)', egp(ds.cash), money(ds.count) + ' بيعة — مبيعات ' + money(ds.saleTotal) + (ds.credit ? ' · على الحساب ' + money(ds.credit) : '')),
-    card('ربح النهاردة (قبل المصاريف)', egp(ds.profit), 'إجمالي ربح البيوع'),
     card('صافي ربح ' + monthLabel(mkNow), '<span class="' + (msNow.net >= 0 ? 'pos' : 'neg') + ' money">' + money(msNow.net) + ' <small>ج.م</small></span>', 'بعد خصم المصاريف ' + money(msNow.expTotal)),
     card('تكلفة المخزون الحالي', egp(stockC), money(stockMetres()) + ' متر — بسعر البيع ' + money(stockS))
   ].join('');
@@ -2471,7 +2525,7 @@ function renderIncomeBody(){
 
     mtdBlock +
 
-    '<div class="grid g4">' + kpis + '</div>' +
+    '<div class="grid g2">' + kpis + '</div>' +
 
     '<hr class="sep">' +
 
@@ -2500,14 +2554,6 @@ function renderIncomeBody(){
     '<hr class="sep">' +
     '<div class="sales-head">' +
       '<div class="k" id="incListTitle" style="margin:0">تفصيل آخر 10 أيام</div>' +
-      '<div class="sale-filter">' +
-        '<span class="muted small">من</span>' +
-        '<input id="incFrom" type="date" aria-label="من تاريخ">' +
-        '<span class="muted small">إلى</span>' +
-        '<input id="incTo" type="date" aria-label="إلى تاريخ">' +
-        '<button class="btn sm primary" id="incApply" type="button">اعرض</button>' +
-        '<button class="btn sm ghost" id="incClear" type="button" title="فاضي الخانتين ترجع لآخر 10 أيام">مسح</button>' +
-      '</div>' +
     '</div>' +
     '<div id="incFilterInfo" class="small muted" style="margin:0 0 6px">' + tableInfo + '</div>' +
     dayTable;
