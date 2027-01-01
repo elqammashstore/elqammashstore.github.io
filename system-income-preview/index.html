@@ -1332,7 +1332,7 @@ function renderHome(){
   const last = ds.sales.slice().sort((a,b) => b.date - a.date);
   const dayTotal = last.reduce((a,s) => a + num(s.total), 0);
   $('#homeLastSales').innerHTML = last.length ? ('<table class="t"><thead><tr><th>الوقت</th><th>القماش</th><th>أمتار</th><th>الإجمالي</th><th>الدفع</th><th></th></tr></thead><tbody>' +
-    last.map(s => '<tr><td class="num">' + timeOf(s.date) + '</td><td>' + esc(s.fabricName) + (s.color ? ' <span class="muted">— ' + esc(s.color) + '</span>' : '') + '</td><td class="num">' + money(s.metres) + ' م</td><td class="num">' + money(s.total) + ' ج.م</td><td><span class="tag">' + esc(s.method) + '</span></td><td><button class="btn sm" data-printsale="' + s.id + '">طباعة</button></td></tr>').join('') +
+    last.map(s => '<tr><td class="num">' + timeOf(s.date) + '</td><td>' + esc(s.fabricName) + (s.color ? ' <span class="muted">— ' + esc(s.color) + '</span>' : '') + '</td><td class="num">' + money(s.metres) + ' م</td><td class="num">' + money(s.total) + '</td><td><span class="tag">' + esc(s.method) + '</span></td><td><button class="btn sm" data-printsale="' + s.id + '">طباعة</button></td></tr>').join('') +
     '</tbody><tfoot><tr><td colspan="3"><b>النهارده بايع</b></td><td class="num"><b>' + money(dayTotal) + ' ج.م</b></td><td colspan="2" class="muted small">' + money(last.length) + ' بيعة</td></tr></tfoot></table>') : '<div class="empty">لسه مفيش بيوع النهارده</div>';
 
   $('#homeLowStock').innerHTML = low.length ? ('<table class="t"><thead><tr><th>القماش</th><th>اللون</th><th>الباقي</th></tr></thead><tbody>' +
